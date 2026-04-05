@@ -3,12 +3,12 @@ from src.aux_utilities import extracting_year, extracting_month, extracting_day
 import pandas as pd
 import os
 import json
-from dotenv import load_dotenv
 import numpy as np
 from src.aux_utilities import add_weather_data_to_combined
 from src.aux_utilities import remove_weekends_from_comined_datasets, remove_NaNs_and_zeros_from_datasets
 import holidays
 from tqdm import tqdm
+from dotenv import load_dotenv
 load_dotenv()
 DATA_PATH = os.getenv("DATA_PATH")
 SAVE_PATH = os.getenv("RESULTS_PATH")

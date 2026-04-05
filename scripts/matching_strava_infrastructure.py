@@ -528,7 +528,7 @@ if __name__ == "__main__":
         if final_iteration_edges_infra[final_iteration_edges_infra['edgeUID'] == edge_uid]['separated_bike_infrastructure_any'].item() == True:
             final_iteration_edges_infra.at[final_iteration_edges_infra[final_iteration_edges_infra['edgeUID'] == edge_uid].index.item(), 'separated_bike_infrastructure_any'] = False
 
-    final_iteration_edges_infra.to_csv(f'{SAVE_PATH}/datasets/strava_edges_with_infra_final_iteration.csv', index=False)
+    final_iteration_edges_infra.to_csv(f'{SAVE_PATH}/datasets/strava_edges_For with_infra_final_iteration.csv', index=False)
     infra_gridv2.to_csv(f'{SAVE_PATH}/datasets/infrastructure_grid_final_run.csv')
         
 
