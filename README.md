@@ -98,31 +98,10 @@ This project investigates how **Strava Metro data** can be leveraged to understa
    ```
 
 2. **Install uv (if not already installed):**
-   ```bash
-   # On Windows (PowerShell)
-   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-   
-   # On macOS/Linux
-   curl -LsSf https://astral.sh/uv/install.sh | sh
-   ```
 
 3. **Create virtual environment and install dependencies:**
-   ```bash
-   # This will create a .venv and install all dependencies including PyTorch with CUDA 12.1
-   uv sync
-   ```
 
 4. **Activate the virtual environment:**
-   ```bash
-   # On Windows (PowerShell)
-   .venv\Scripts\Activate.ps1
-   
-   # On Windows (cmd)
-   .venv\Scripts\activate.bat
-   
-   # On macOS/Linux
-   source .venv/bin/activate
-   ```
 
 5. **Set up environment variables:**
    
@@ -255,12 +234,16 @@ Results are saved to the `results/` directory:
 If you use this code in your research, please cite:
 
 ```bibtex
-@article{author2025strava,
-  title={Leveraging Strava Metro Data to enhance urban cycling infrastructure development in Brussels},
-  author={Author Name},
-  journal={Journal Name},
-  year={2025},
-  publisher={Publisher}
+@article{TORI2026100211,
+title = {Leveraging Strava Metro Data to enhance urban cycling infrastructure development in Brussels},
+journal = {Journal of Urban Mobility},
+volume = {9},
+pages = {100211},
+year = {2026},
+issn = {2667-0917},
+doi = {https://doi.org/10.1016/j.urbmob.2026.100211},
+url = {https://www.sciencedirect.com/science/article/pii/S2667091726000282},
+author = {Sara Tori and Floriano Tori and Vincent Ginis},
 }
 ```
 
@@ -268,4 +251,3 @@ If you use this code in your research, please cite:
 
 - Strava Metro for providing the cycling data
 - Brussels Mobility for bike counter and infrastructure data
-- Vrije Universiteit Brussel for supporting this research
