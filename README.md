@@ -5,7 +5,7 @@
 
 This repository contains the code for the paper **"Leveraging Strava Metro Data to enhance urban cycling infrastructure development in Brussels"**. 
 
-> **Note:** The raw Strava Metro data is not publicly available due to licensing restrictions. All other data used in this research can be found at: [Link to Data Repository]
+> **Note:** The raw Strava Metro data is not publicly available due to licensing restrictions. All other data used in this research can be found at:
 
 ## 📋 Table of Contents
 
