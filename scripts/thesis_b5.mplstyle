@@ -1,0 +1,37 @@
+# =============================================================================
+# THESIS B5 STYLE - XCharter fonts
+# =============================================================================
+
+# LaTeX rendering
+text.usetex: True
+font.family: serif
+text.latex.preamble: \usepackage[T1]{fontenc} \usepackage{XCharter} \usepackage[xcharter]{newtxmath}
+
+# Font sizes (matching 11pt document)
+font.size: 10
+axes.labelsize: 9
+axes.titlesize: 11
+legend.fontsize: 7
+xtick.labelsize: 7
+ytick.labelsize: 7
+
+# Figure size (Thesis b5)
+figure.figsize: 4.92126, 7.00787
+figure.dpi: 150
+savefig.dpi: 300
+savefig.format: pdf
+
+# Clean style
+axes.linewidth: 0.2
+axes.grid: False
+
+
+# Legend
+legend.frameon: False
+legend.borderaxespad: 0.5
+
+# Ticks
+xtick.direction: out
+ytick.direction: out
+xtick.major.width: 0.2
+ytick.major.width: 0.2

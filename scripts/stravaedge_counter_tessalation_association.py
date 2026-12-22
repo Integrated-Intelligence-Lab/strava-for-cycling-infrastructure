@@ -3,7 +3,6 @@ import geopandas as gpd
 from shapely import wkt
 
 from src.geospatial_utilities import find_closest_segment
-from src.plotting_utilities import cm_to_inches
 import math as math
 import pandas as pd
 import numpy as np
@@ -17,9 +16,8 @@ load_dotenv()
 
 SAVE_PATH = os.getenv("RESULTS_PATH")
 DATA_PATH = os.getenv("DATA_PATH")
-
-FULL_PAGE_WIDTH_CM = os.getenv("FULL_PAGE_WIDTH_CM")
-FULL_PAGE_LENGTH_CM = os.getenv("FULL_PAGE_LENGTH_CM")
+plt.style.use('thesis_b5')
+full_width_inch, full_height_inch = plt.rcParams['figure.figsize']
 # %%
 
 ## Load the bike counter data
@@ -72,17 +70,17 @@ bike_counters_gpd = gpd.GeoDataFrame(
     data = bike_counters_gpd,
     geometry= bike_counters_gpd['geom'].apply(wkt.loads),crs = 'epsg:31370')
 
-figedge,axedge = plt.subplots(2,9,figsize = (cm_to_inches(float(FULL_PAGE_WIDTH_CM)),cm_to_inches(float(FULL_PAGE_LENGTH_CM)/8)),dpi = 325,
-                            gridspec_kw = {'height_ratios': [1,1] ,'width_ratios': [1,1,1,1,1,1,1,1,1]},constrained_layout = True)
+figedge,axedge = plt.subplots(3,6,figsize = (full_width_inch,full_height_inch/5),dpi = 325,
+                            gridspec_kw = {'height_ratios': [1,1,1] ,'width_ratios': [1,1,1,1,1,1],'hspace': 0.15,'wspace': 0.05})
 
 
 for idxk,row in bike_counters_gpd.iterrows():
-    ax = axedge[math.floor(idxk/9),idxk%9]
+    ax = axedge[math.floor(idxk/6),idxk%6]
     bike_counters_gpd.iloc[idxk:idxk+1].plot(ax =ax,color = 'black',alpha = 0.5,markersize = 2,aspect = None)
 
     #Originally Selected Edge
     edgeuid_og_s1 = [int(x) for x in row[['edgeUID checked']].unique() if not math.isnan(float(x))]
-    strava_edges_shape.loc[strava_edges_shape['edgeUID'].isin(edgeuid_og_s1)].plot(ax = axedge[math.floor(idxk/9),idxk%9],color = 'green',aspect = None,linewidth = 0.5)
+    strava_edges_shape.loc[strava_edges_shape['edgeUID'].isin(edgeuid_og_s1)].plot(ax = axedge[math.floor(idxk/6),idxk%6],color = 'green',aspect = None,linewidth = 0.5)
     #Parallel Edges manually added
     edgeuid_s1 = [int(x) for x in row[['Parallel edgeUID','2nd Parallel edgeUID']].unique() if not math.isnan(float(x))]
     
@@ -92,17 +90,21 @@ for idxk,row in bike_counters_gpd.iterrows():
     
     ax.set_yticks([])
     ax.set_xticks([])
+    if row['id'] in [2,4,7,9,11,13,15]:
+        x,y = 0.98,0.98
+        ha_align = 'right'
+        va_align = 'top'
+    elif row['id'] in [1,3,5,6,8,10,12,14,16,17,18]:
+        x,y = 0.02,0.98
+        ha_align = 'left'
+        va_align = 'top'
 
-    axedge[math.floor(idxk/9),idxk%9].text(0, 1.15,
-                        horizontalalignment='left',
-                        verticalalignment='top',
-                        transform=ax.transAxes,s = r"$\mathbf{" + row['device_name'] + "}$",fontsize = 5)
-    ax.spines['top'].set_linewidth(0.2)
-    ax.spines['right'].set_linewidth(0.2)
-    ax.spines['bottom'].set_linewidth(0.2)
-    ax.spines['left'].set_linewidth(0.2)
-
-figedge.savefig(f"{SAVE_PATH}/figures/bike_counters_with_verified_edges_v2.pdf",dpi = 325,)
+    axedge[math.floor(idxk/6),idxk%6].text(x, y,
+                        horizontalalignment=ha_align,
+                        verticalalignment=va_align,
+                        transform=ax.transAxes,s = r"$\mathbf{" + str(row['id']) + "}$",fontsize = 10)
+    figedge.subplots_adjust(bottom=0.01, top=0.99, right=0.99,left=0.01)
+figedge.savefig(f"{SAVE_PATH}/figures/appendix/bike_counters_with_verified_edges_v2.pdf")
 
 # %% VERSION 3: Add VORONOI regions
 
