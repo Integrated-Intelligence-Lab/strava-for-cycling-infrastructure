@@ -339,14 +339,14 @@
   },
   {
    "id": 202,
-   "name_fr": "Unnamed path",
-   "name_nl": "Naamloos pad",
-   "section": "along the E411 in Auderghem",
+   "name_fr": "Avenue de la Foresterie",
+   "name_nl": "Vorsterielaan",
+   "section": "",
    "type": "independent",
-   "length_m": 283,
+   "length_m": 367,
    "point": [
-    155385,
-    166618
+    153598,
+    164594
    ]
   },
   {

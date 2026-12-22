@@ -1,6 +1,6 @@
 # Leveraging Strava Metro Data to Enhance Urban Cycling Infrastructure Development in Brussels
 
-[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-red.svg)](https://pytorch.org/)
 
 This repository contains the code for the paper **"Leveraging Strava Metro Data to enhance urban cycling infrastructure development in Brussels"**. 
@@ -15,7 +15,13 @@ We look for the busiest cycling streets in Brussels that have no path separated 
 2. **Selection:** join the remaining segments into streets and keep the 30 busiest.
 3. **Estimate:** a neural network learns at the counters how Strava trips relate to all cyclists, and is then applied to these streets.
 
-The code behind the published paper is available under the tag `paper-v1`.
+The results are on the website that `scripts/export_site_data.py` builds. A version of this analysis was published in the [Journal of Urban Mobility](https://doi.org/10.1016/j.urbmob.2026.100211) (Tori, Tori & Ginis, 2026). `main` contains later corrections, so its results can differ from the paper.
+
+The code behind the paper is available under the tag `paper-v1`. Open it in a separate folder, so that it can't overwrite your local files:
+
+```bash
+git worktree add ../strava-paper paper-v1
+```
 
 ## Project structure
 
@@ -24,6 +30,7 @@ src/                       Shared code
   config.py                Paths and settings
   loading_datasets.py      Geographic source data
   matching.py              Strava segments along a separated path
+  evaluation.py            Errors at the counters
   strokes.py               Selection of streets and estimated volumes
   network.py               The multi-head network
   network_datasets.py      Model inputs
@@ -35,6 +42,7 @@ scripts/
   matching/                Segments to paths, and segments to counters
   datasets/                Model inputs and training sets
   training/                Training
+  evaluation/              Error of the model, next to a simple line
   figures/                 Figures
   export_site_data.py      Results file and website
 notebooks/                 Analysis and figures of the paper
@@ -81,6 +89,7 @@ Run the scripts in this order with `uv run python <script>`. Each script explain
 | Segments at the counters | `scripts/matching/match_strava_counters.py`, followed by a check by hand |
 | Model inputs | `scripts/datasets/merge_counters_strava.py`, `build_model_inputs.py`, `split_training_data.py` |
 | Training | `scripts/training/sweep.py` |
+| Evaluation | `scripts/evaluation/evaluate_model.py` |
 | Results and website | `scripts/export_site_data.py` |
 | Presentation figures | `scripts/figures/plot_presentation_figures.py` |
 
