@@ -21,6 +21,7 @@ const RIDES_PER_DOT = 25;
 const STORY_STREET_ID = 8;
 const TILE_SIZE_M = 2000;
 const PHONE_WIDTH_PX = 820;
+const MIN_VIEW_PX = 60;
 
 /** Steps of the story, in the order of the page. */
 const Step = {
@@ -223,8 +224,9 @@ function fitView(bounds, padding, maxScale = 9) {
   const [top, right, bottom, left] = padding;
   const [minX, minY, maxX, maxY] = bounds;
   const scale = Math.min(
-    (width - left - right) / Math.max(maxX - minX, 1),
-    (height - top - bottom) / Math.max(maxY - minY, 1),
+    // Small screens can have less room than the padding asks for.
+    Math.max(width - left - right, MIN_VIEW_PX) / Math.max(maxX - minX, 1),
+    Math.max(height - top - bottom, MIN_VIEW_PX) / Math.max(maxY - minY, 1),
     maxScale,
   );
   return {
@@ -1074,6 +1076,7 @@ function visibleStep() {
 
 /** Changes the map when another step comes on screen. */
 function updateStep() {
+  if (byElementId('view-map').hidden) return;
   const step = visibleStep();
   if (step === state.step) return;
   if (isExploring() && state.selected) {
@@ -1090,6 +1093,7 @@ function updateStep() {
 
 /** Fits the canvases to the window. */
 function resize() {
+  if (!stage.clientWidth) return; // The other tab is open.
   width = stage.clientWidth;
   height = stage.clientHeight;
   pixelRatio = Math.min(2, window.devicePixelRatio || 1);
@@ -1101,6 +1105,157 @@ function resize() {
   flight = null;
   isBaseOutdated = true;
   requestFrame();
+}
+
+/* ---------- aerial photos ---------- */
+
+const PHOTO_SIZE_PX = [1050, 700];
+const SCALE_BAR_M = 20;
+const PHOTO_GROUPS = [
+  {
+    key: 'clear',
+    title: 'Clear cases',
+    text:
+      'On these streets the busy line is the road itself. Cyclists are not ' +
+      'separated from motor traffic. A painted lane, a bus lane or a cycle ' +
+      'street does not change that.',
+  },
+  {
+    key: 'doubt',
+    title: 'Doubtful cases',
+    text:
+      'The data of Brussels Mobility decide which streets are in the list. ' +
+      'The photo and OpenStreetMap are only a check. Here they show ' +
+      'something else, or a separated path runs so close by that GPS may ' +
+      'have placed riders on the wrong line.',
+  },
+];
+const PHOTO_SOURCES = [
+  {key: 'mobility', name: 'Brussels Mobility', role: 'decides'},
+  {key: 'photo', name: 'Aerial photo', role: 'check'},
+  {key: 'osm', name: 'OpenStreetMap', role: 'check'},
+];
+
+/** Returns the lines of a photo, each with a dark edge around it. */
+function photoLinesHtml(lines, className) {
+  const points = lines.map((line) => line.map(String).join(' '));
+  const draw = (classes) =>
+    points
+      .map((list) => `<polyline class="${classes}" points="${list}"/>`)
+      .join('');
+  return draw(`${className} edge`) + draw(className);
+}
+
+/** Returns what each source says about a street, if that is known. */
+function sourcesHtml(sources) {
+  if (!sources.mobility) return '';
+  const rows = PHOTO_SOURCES.map(({key, name, role}) => {
+    const {says, title, text} = sources[key];
+    return `<div class="${role}">
+      <dt>${name}<span>${role}</span></dt>
+      <dd><b class="${says}">${escapeHtml(title)}</b> ${escapeHtml(text)}</dd>
+    </div>`;
+  });
+  return `<dl class="sources">${rows.join('')}</dl>`;
+}
+
+/** Returns one photo with its lines and caption. */
+function photoHtml(photo, files) {
+  const street = streetsById.get(photo.street);
+  const name = `${escapeHtml(street.fr)} / ${escapeHtml(street.nl)}`;
+  const estimate = formatNumber(roundTo(street.est, 10));
+  const barWidth = (100 * SCALE_BAR_M) / photo.width_m;
+  return `<figure>
+    <div class="photo">
+      <img src="${files[photo.street]}" alt="Aerial photo of ${name}">
+      <svg viewBox="0 0 ${PHOTO_SIZE_PX.join(' ')}" aria-hidden="true">
+        ${photoLinesHtml(photo.paths, 'path')}
+        ${photoLinesHtml(photo.busy, 'busy')}
+      </svg>
+      <span class="scale" style="width:${barWidth}%">${SCALE_BAR_M} m</span>
+    </div>
+    <figcaption>
+      <h3>${name}</h3>
+      <p class="small">${escapeHtml(street.section)}</p>
+      <p class="small">About ${estimate} cyclists per weekday</p>
+      <p>${escapeHtml(photo.caption)}</p>${sourcesHtml(photo.sources)}
+      <button data-street="${street.id}">Show on the map</button>
+    </figcaption>
+  </figure>`;
+}
+
+/** Fills the tab with photos, the first time that it opens. */
+function fillPhotos() {
+  const container = byElementId('photos');
+  if (container.childElementCount) return;
+  const files = readJson('photo-files');
+  const busiestFirst = [...results.photos].sort(
+    (a, b) => streetsById.get(b.street).est - streetsById.get(a.street).est,
+  );
+  container.innerHTML = PHOTO_GROUPS.map(({key, title, text}) => {
+    const photos = busiestFirst.filter((photo) => photo.group === key);
+    return `<section class="photo-group" id="${key}">
+      <h2>${title}</h2><p>${text}</p>
+      <div>${photos.map((photo) => photoHtml(photo, files)).join('')}</div>
+    </section>`;
+  }).join('');
+}
+
+/* ---------- tabs ---------- */
+
+const VIEWS = ['map', 'photos'];
+/** How far each tab was scrolled when the visitor left it. */
+const scrollPositions = {map: 0, photos: 0};
+let currentTab = 'map';
+
+/** Opens a tab where the visitor left it. */
+function showTab(name) {
+  if (name === currentTab) return;
+  scrollPositions[currentTab] = window.scrollY;
+  currentTab = name;
+  if (name === 'photos') fillPhotos();
+  for (const view of VIEWS) {
+    const isOpen = view === name;
+    byElementId(`view-${view}`).hidden = !isOpen;
+    const tab = byElementId(`tab-${view}`);
+    tab.setAttribute('aria-selected', isOpen);
+    tab.tabIndex = isOpen ? 0 : -1;
+  }
+  window.scrollTo(0, scrollPositions[name]);
+  updateStep();
+}
+
+/** Opens the map with one street selected. */
+function showOnMap(street) {
+  showTab('map');
+  byElementId('explore').scrollIntoView();
+  updateStep();
+  // A filter could hide the street.
+  state.municipality = '';
+  byElementId('mun').value = '';
+  state.types[street.type] = true;
+  byElementId(`t-${street.type}`).checked = true;
+  updateStreetMenu();
+  selectStreet(street);
+}
+
+/** Connects the tabs and the controls of the photos. */
+function connectTabs() {
+  for (const view of VIEWS) {
+    byElementId(`tab-${view}`).addEventListener('click', () => showTab(view));
+  }
+  byElementId('bar').addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    showTab(VIEWS.find((view) => view !== currentTab));
+    byElementId(`tab-${currentTab}`).focus();
+  });
+  byElementId('show-lines').addEventListener('change', (event) => {
+    byElementId('photos').classList.toggle('no-lines', !event.target.checked);
+  });
+  byElementId('photos').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-street]');
+    if (button) showOnMap(streetsById.get(Number(button.dataset.street)));
+  });
 }
 
 /* ---------- numbers in the text ---------- */
@@ -1116,7 +1271,11 @@ function fillNumbers() {
   const {meta} = results;
   const inHundreds = (value) => formatNumber(roundTo(value, 100));
   const month = {month: 'long', year: 'numeric'};
+  const countPhotos = (group) =>
+    results.photos.filter((photo) => photo.group === group).length;
   const values = {
+    clearCount: countPhotos('clear'),
+    doubtCount: countPhotos('doubt'),
     pathKm: meta.km_infra,
     allKm: Math.round(meta.km_missing + meta.km_independent),
     missingKm: meta.km_missing,
@@ -1152,6 +1311,7 @@ function main() {
   updateUnit();
   connectControls();
   connectPointer();
+  connectTabs();
   resize();
   updateStep();
   new ResizeObserver(resize).observe(stage);

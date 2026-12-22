@@ -32,6 +32,7 @@
   --sky: #dde6f3;
   --pale: #edf1f8;
   --line: #c9d3e5;
+  --bar: 54px;
   --sign: Barlow, 'Arial Narrow', sans-serif;
   --read: Source, 'Segoe UI', sans-serif;
 }
@@ -87,7 +88,7 @@ a {
   position: absolute;
   z-index: 8;
   right: 24px;
-  top: 20px;
+  top: calc(var(--bar) + 20px);
   padding: 10px 16px;
   border-radius: 6px;
   background: #fff;
@@ -96,6 +97,40 @@ a {
   font-size: 16px;
   text-decoration: none;
   box-shadow: 0 1px 6px #1b2a4a26;
+}
+
+/* Tabs */
+#bar {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  height: var(--bar);
+  padding: 0 clamp(8px, 1.6vw, 24px);
+  background: #fff;
+  border-bottom: 1.5px solid var(--line);
+}
+#bar [role='tablist'] {
+  display: flex;
+  height: 100%;
+}
+#bar button {
+  border: 0;
+  border-bottom: 4px solid transparent;
+  background: none;
+  padding: 4px 16px 0;
+  font: 600 20px/1 var(--sign);
+  color: var(--soft);
+  cursor: pointer;
+}
+#bar button:hover {
+  color: var(--ink);
+}
+#bar button[aria-selected='true'] {
+  border-color: var(--missing);
+  color: var(--ink);
+}
+#bar button:focus-visible {
+  outline-offset: -4px;
 }
 
 /* A bilingual street-name plate: the page's own signature */
@@ -119,9 +154,9 @@ a {
 /* Stage: one map, held in place while the text moves over it */
 #stage {
   position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100svh;
+  top: var(--bar);
+  height: calc(100vh - var(--bar));
+  height: calc(100svh - var(--bar));
   overflow: hidden;
 }
 #stage canvas {
@@ -171,8 +206,8 @@ a {
 
 #steps {
   position: relative;
-  margin-top: -100vh;
-  margin-top: -100svh;
+  margin-top: calc(var(--bar) - 100vh);
+  margin-top: calc(var(--bar) - 100svh);
   pointer-events: none;
 }
 .step {
@@ -182,8 +217,8 @@ a {
   padding: 0 clamp(16px, 5vw, 80px);
 }
 .step:first-child {
-  min-height: 100vh;
-  min-height: 100svh;
+  min-height: calc(100vh - var(--bar));
+  min-height: calc(100svh - var(--bar));
 }
 .step > div {
   width: min(430px, 100%);
@@ -266,8 +301,9 @@ a {
   height: 4px;
 }
 #explore {
-  min-height: 100vh;
-  min-height: 100svh;
+  scroll-margin-top: var(--bar);
+  min-height: calc(100vh - var(--bar));
+  min-height: calc(100svh - var(--bar));
 }
 
 /* Controls that appear once the visitor takes over */
@@ -489,6 +525,209 @@ button:hover {
   display: block;
 }
 
+/* Aerial photos */
+#view-photos {
+  min-height: calc(100vh - var(--bar));
+  padding: 48px clamp(16px, 5vw, 80px) 88px;
+  background: #fff;
+}
+#view-photos > * {
+  max-width: 1160px;
+  margin-inline: auto;
+}
+.intro h1 {
+  font-size: clamp(34px, 4.4vw, 52px);
+}
+.intro p {
+  max-width: 40em;
+  margin-top: 14px;
+}
+.photo-key {
+  position: sticky;
+  top: var(--bar);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 26px;
+  margin-top: 24px;
+  padding: 6px 0;
+  background: #fff;
+  border-bottom: 1.5px solid var(--line);
+  font-size: 16px;
+}
+.photo-key i {
+  display: inline-block;
+  width: 28px;
+  margin-right: 9px;
+  border-radius: 4px;
+  vertical-align: middle;
+}
+.photo-key .busy {
+  height: 5px;
+  background: #ff7a1a;
+}
+.photo-key .path {
+  height: 9px;
+  background: #19c3ff;
+}
+.photo-key label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  margin-left: auto;
+  font-weight: 600;
+  cursor: pointer;
+}
+.photo-key input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--plate);
+}
+.photo-group {
+  margin-top: 48px;
+  scroll-margin-top: calc(var(--bar) + 80px);
+}
+.photo-group h2 {
+  font-size: 32px;
+}
+.photo-group > p {
+  max-width: 40em;
+  margin-top: 8px;
+}
+.photo-group > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px 32px;
+  margin-top: 22px;
+}
+#clear > div {
+  grid-template-columns: repeat(3, 1fr);
+}
+figure {
+  margin: 0;
+}
+.photo {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--pale);
+}
+.photo img,
+.photo svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.photo polyline {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.photo .path {
+  stroke: #19c3ff;
+  stroke-width: 17px;
+}
+.photo .path.edge {
+  stroke: #1b2a4a99;
+  stroke-width: 23px;
+}
+.photo .busy {
+  stroke: #ff7a1a;
+  stroke-width: 9px;
+}
+.photo .busy.edge {
+  stroke: #1b2a4a99;
+  stroke-width: 15px;
+}
+.no-lines .photo svg {
+  visibility: hidden;
+}
+.photo .scale {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  border-bottom: 3px solid #fff;
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow:
+    0 0 4px #000,
+    0 0 4px #000;
+}
+figcaption h3 {
+  margin-top: 14px;
+  font-size: 24px;
+}
+figcaption p {
+  margin-top: 6px;
+}
+figcaption .small {
+  margin-top: 2px;
+}
+figcaption .small:empty {
+  display: none;
+}
+.sources {
+  margin: 14px 0 4px;
+  border-top: 1.5px solid var(--line);
+}
+.sources > div {
+  display: grid;
+  grid-template-columns: 9.5em 1fr;
+  gap: 2px 14px;
+  padding: 10px 12px;
+  border-bottom: 1.5px solid var(--line);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.sources .decides {
+  background: var(--pale);
+}
+.sources dt {
+  font-weight: 600;
+}
+.sources dt span {
+  display: block;
+  color: var(--soft);
+  font-weight: 400;
+}
+.sources dd {
+  margin: 0;
+}
+.sources b {
+  display: block;
+}
+.sources b::before {
+  content: '';
+  display: inline-block;
+  width: 20px;
+  height: 5px;
+  margin-right: 8px;
+  border-radius: 3px;
+  vertical-align: middle;
+  background: #ff7a1a;
+}
+.sources b.path::before {
+  height: 9px;
+  background: #19c3ff;
+}
+figcaption button {
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  cursor: pointer;
+}
+
 footer {
   background: var(--plate);
   color: #fff;
@@ -576,7 +815,7 @@ footer .credits {
   }
   .skip {
     right: 12px;
-    top: 12px;
+    top: calc(var(--bar) + 12px);
   }
   #panel {
     left: 8px;
@@ -657,6 +896,20 @@ footer .credits {
   .picked #pause {
     visibility: hidden;
   }
+  #view-photos {
+    padding: 30px 12px 56px;
+  }
+  .photo-key {
+    gap: 0 16px;
+  }
+  .sources > div {
+    grid-template-columns: 8.6em 1fr;
+  }
+  .photo-group {
+    scroll-margin-top: calc(var(--bar) + 120px);
+  }
+  .photo-group > div,
+  #clear > div,
   footer > div,
   footer .method ol {
     grid-template-columns: 1fr;

@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 import shapely
 
+from src import aerial_photos
 from src import aux_utilities
 from src import config
 from src import evaluation
@@ -38,6 +39,12 @@ DATA_FILE = SITE_DIR / "data.json"
 PAGE_FILE = SITE_DIR / "brussels-cycling.html"
 
 STREET_TYPES = ("missing", "independent")
+PHOTO_GROUPS = ("clear", "doubt")
+PHOTO_SOURCES = {"mobility", "photo", "osm"}
+# A street with a separated path this close, over more than this share of its
+# length, is not a clear case, unless the authors confirmed it.
+PATH_NEARBY_M = 20
+MAX_CLEAR_PATH_SHARE = 0.5
 MIN_DAYS_PER_MONTH = 8
 # A municipality is named when it holds at least this share of the street.
 MIN_MUNICIPALITY_SHARE = 0.25
@@ -169,6 +176,61 @@ def build_streets(
     return sorted(streets, key=lambda street: -street["est"])
 
 
+def build_photos(
+    selected: gpd.GeoDataFrame, paths: gpd.GeoDataFrame
+) -> list[dict]:
+    """Collects the lines to draw on the aerial photo of each street.
+
+    Args:
+        selected: The selected strokes.
+        paths: The separated paths.
+
+    Returns:
+        One dictionary per photo, with lines in pixels.
+
+    Raises:
+        ValueError: A street has no photo, is called a clear case although a
+            separated path runs along most of it, or is in doubt without
+            telling what each source says.
+    """
+    photos = json.loads((SITE_DIR / "photos.json").read_text("utf-8"))["photos"]
+    photos_by_street = {photo["street"]: photo for photo in photos}
+    near_path = paths.unary_union.buffer(PATH_NEARBY_M)
+    results, problems = [], []
+    for index, label in match_labels(selected).items():
+        line, street_id = selected.geometry[index], label["id"]
+        photo = photos_by_street.get(street_id)
+        if photo is None:
+            problems.append(f"no photo of street {street_id}")
+            continue
+        path_share = line.intersection(near_path).length / line.length
+        needs_doubt = path_share > MAX_CLEAR_PATH_SHARE
+        if (
+            photo["group"] == "clear"
+            and needs_doubt
+            and not photo.get("confirmed")
+        ):
+            problems.append(f"street {street_id} has a separated path nearby")
+        sources = photo.get("sources", {})
+        if photo["group"] == "doubt" and sources.keys() != PHOTO_SOURCES:
+            problems.append(f"sources missing for street {street_id}")
+        busy = gpd.GeoSeries([line], crs=selected.crs)
+        results.append(
+            {
+                "street": street_id,
+                "group": photo["group"],
+                "caption": photo["caption"],
+                "sources": sources,
+                "width_m": aerial_photos.photo_width_m(photo),
+                "busy": aerial_photos.lines_in_photo(photo, busy),
+                "paths": aerial_photos.lines_in_photo(photo, paths.geometry),
+            }
+        )
+    if problems:
+        raise ValueError("Check site/photos.json:\n" + "\n".join(problems))
+    return results
+
+
 def tidy_road_name(name: str) -> str:
     """Removes the postal code and municipality from an address."""
     return re.split(r"\s+-\s+\d{4}\b", name)[0].strip()
@@ -296,6 +358,7 @@ def build_results(origin: list[float]) -> dict:
             for row in municipalities.itertuples()
         ],
         "network": [to_flat_line(line, origin) for line in path_parts],
+        "photos": build_photos(selected, paths),
         "meta": {
             "from": str(dates.min().date()),
             "to": str(dates.max().date()),
@@ -343,6 +406,9 @@ def check_results(
     for counter in results["counters"]:
         if not zone.contains(shapely.Point(np.add(counter["xy"], origin))):
             problems.append(f"location of counter {counter['id']}")
+    for photo in results["photos"]:
+        if photo["group"] not in PHOTO_GROUPS or not photo["busy"]:
+            problems.append(f"group or line of photo {photo['street']}")
     # `allow_nan` makes missing numbers fail here instead of on the page.
     leak = FORBIDDEN.search(json.dumps(results, allow_nan=False))
     if leak:
@@ -376,12 +442,22 @@ def fill_template(results: dict, basemap: dict) -> str:
         encoded = base64.b64encode(content).decode()
         return f"url(data:font/woff2;base64,{encoded})"
 
+    def embed_photo(street_id: int) -> str:
+        content = (SITE_DIR / "photos" / f"{street_id}.jpg").read_bytes()
+        return f"data:image/jpeg;base64,{base64.b64encode(content).decode()}"
+
     style = (SITE_DIR / "style.css").read_text(encoding="utf-8")
     slots = {
         "STYLE": re.sub(r"url\(fonts/([\w.-]+)\)", embed_font, style),
         "SCRIPT": (SITE_DIR / "page.js").read_text(encoding="utf-8"),
         "RESULTS": to_json(results),
         "BASEMAP": to_json(basemap),
+        "PHOTOS": to_json(
+            {
+                photo["street"]: embed_photo(photo["street"])
+                for photo in results.get("photos", [])
+            }
+        ),
     }
     page = (SITE_DIR / "template.html").read_text(encoding="utf-8")
     for name in slots:

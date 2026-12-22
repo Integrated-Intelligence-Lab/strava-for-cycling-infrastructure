@@ -37,7 +37,7 @@ def test_page_holds_the_given_results() -> None:
     """The page takes its numbers from the results and nowhere else."""
     page = export_site_data.fill_template({"est": "</script>4321"}, {})
     assert r'{"est":"\u003c/script>4321"}' in page
-    assert not re.search(r"/\*(STYLE|SCRIPT|RESULTS|BASEMAP)\*/", page)
+    assert not re.search(r"/\*(STYLE|SCRIPT|RESULTS|BASEMAP|PHOTOS)\*/", page)
 
 
 @pytest.fixture(name="results")
@@ -48,7 +48,9 @@ def _results() -> dict:
     return json.loads(export_site_data.DATA_FILE.read_text("utf-8"))
 
 
-@pytest.mark.parametrize("fault", ["none", "volume", "missing", "leak", "text"])
+@pytest.mark.parametrize(
+    "fault", ["none", "volume", "missing", "leak", "text", "photo"]
+)
 def test_incomplete_results_stop_the_build(results: dict, fault: str) -> None:
     """Every kind of fault is noticed."""
     origin = json.loads((SITE_DIR / "basemap.json").read_text("utf-8"))[
@@ -67,5 +69,7 @@ def test_incomplete_results_stop_the_build(results: dict, fault: str) -> None:
         results["streets"][0]["edge_uid"] = 1
     elif fault == "text":
         results["counters"][0]["day"] = 10 * results["streets"][0]["high"]
+    elif fault == "photo":
+        results["photos"][0]["busy"] = []
     with pytest.raises(ValueError):
         export_site_data.check_results(results, region, origin)

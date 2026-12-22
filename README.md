@@ -11,7 +11,7 @@ This repository contains the code for the paper **"Leveraging Strava Metro Data 
 
 We look for the busiest cycling streets in Brussels that have no path separated from motor traffic, and estimate how many people ride there. The analysis combines Strava Metro, the 18 automatic counters of Brussels Mobility, the weather and the map of cycling infrastructure.
 
-1. **Matching:** find the Strava segments that run along a separated path, and leave them out.
+1. **Matching:** find the Strava segments that run along a separated path, and leave them out. Separated means separated from motor traffic, so painted lanes, bus lanes and cycle streets never count. The data of Brussels Mobility decide; OpenStreetMap and aerial photos are only a check.
 2. **Selection:** join the remaining segments into streets and keep the 30 busiest.
 3. **Estimate:** a neural network learns at the counters how Strava trips relate to all cyclists, and is then applied to these streets.
 
@@ -31,6 +31,7 @@ src/                       Shared code
   loading_datasets.py      Geographic source data
   matching.py              Strava segments along a separated path
   evaluation.py            Errors at the counters
+  aerial_photos.py         Lines on the aerial photos
   strokes.py               Selection of streets and estimated volumes
   network.py               The multi-head network
   network_datasets.py      Model inputs
@@ -44,6 +45,7 @@ scripts/
   training/                Training
   evaluation/              Error of the model, next to a simple line
   figures/                 Figures
+  fetch_aerial_photos.py   Aerial photos for the website
   export_site_data.py      Results file and website
 notebooks/                 Analysis and figures of the paper
 site/                      Source of the website
