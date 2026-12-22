@@ -188,4 +188,18 @@ cython_debug/
 #  exclude from AI features like autocomplete and code analysis. Recommended for sensitive data
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
-.cursorindexingignoreresults/figures/interactive_strava_infra_overlay.html
+.cursorindexingignore
+
+# Interactive maps that contain Strava segment geometry
+results/figures/interactive_*.html
+
+# Presentations and papers stay on the local computer
+/presentations/
+*.pptx
+/*.pdf
+
+# Interactive page: keep the source, but not the generated files. Those hold results
+# derived from Strava Metro and are not to be published before review
+!/site/
+site/data.json
+site/brussels-cycling.html
