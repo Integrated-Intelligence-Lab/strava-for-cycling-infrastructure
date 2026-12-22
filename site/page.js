@@ -671,21 +671,16 @@ function drawFrame(nowMs) {
 
 /* ---------- street card and menus ---------- */
 
-/** Compares the estimate of a street with the counters. */
+/** Compares a street with the counters, as far as all models agree. */
 function compareWithCounters(street) {
-  const lowerCount = counters.filter(
-    (counter) => counter.day < street.est,
-  ).length;
-  if (lowerCount === counters.length) {
-    return `The estimate is higher than all ${counters.length} counters.`;
+  const quieterCount = counters.filter(({day}) => day < street.low).length;
+  if (quieterCount === 0) {
+    return 'It is about as busy as the quietest counters, or quieter.';
   }
-  if (lowerCount === 0) {
-    return `The estimate is lower than all ${counters.length} counters.`;
-  }
-  return (
-    `The estimate is higher than ${lowerCount} of the ` +
-    `${counters.length} counters.`
-  );
+  const total = counters.length;
+  const which =
+    quieterCount === total ? `all ${total}` : `${quieterCount} of the ${total}`;
+  return `All six models give more cyclists than ${which} counters.`;
 }
 
 /** Describes where a street lies and how long it is. */
@@ -698,6 +693,14 @@ function describeLocation(street) {
   return `${section}${street.mun.join(' and ')}, ${length}.`;
 }
 
+/** Writes the lowest and highest estimate, in tens. */
+function formatRange(low, high) {
+  const [from, to] = [low, high].map((value) =>
+    formatNumber(roundTo(value, 10)),
+  );
+  return from === to ? `all about ${from}` : `${from} to ${to}`;
+}
+
 /** Builds the card of a street. */
 function cardHtml(street) {
   const activeClass = (measure) => (state.measure === measure ? 'on' : '');
@@ -706,11 +709,6 @@ function cardHtml(street) {
       ? '<b>Missing link:</b> it joins two existing separated paths.'
       : '<b>Independent busy street:</b> it is not connected to separated ' +
         'paths at both ends.';
-  const note = street.check
-    ? '<p class="note">The infrastructure data also lists a separated path ' +
-      'along this street. We are checking whether it belongs in this ' +
-      'selection.</p>'
-    : '';
   return `
     <div class="plate"><h3>
       <span>${escapeHtml(street.fr)}</span>
@@ -726,8 +724,10 @@ function cardHtml(street) {
         <dd>${formatNumber(roundTo(street.est, 10))}</dd>
       </div>
     </dl>
+    <p class="range">
+      Six trained models: ${formatRange(street.low, street.high)}
+    </p>
     <p class="say">${type} ${compareWithCounters(street)}</p>
-    ${note}
     <nav>
       <button id="close">Back to map</button>
       <button id="prev" aria-label="Busier street">↑ Busier</button>
@@ -1105,26 +1105,40 @@ function resize() {
 
 /* ---------- numbers in the text ---------- */
 
+/** Writes a date such as 2024-09-30 or 2024-09 in words. */
+function formatDate(text, options) {
+  const date = new Date(`${text}${text.length === 7 ? '-01' : ''}T12:00`);
+  return date.toLocaleDateString('en-GB', options);
+}
+
 /** Fills in all results, so that none are typed into the page. */
 function fillNumbers() {
   const {meta} = results;
-  const exported = new Date(`${meta.exported}T12:00`);
-  const texts = {
-    kmInfra: meta.km_infra,
-    n1: formatNumber(storyStreet.strava),
-    n2: formatNumber(roundTo(storyStreet.est, 100)),
-    topCounter: formatNumber(roundTo(busiestCounter.day, 100)),
-    kmAll: Math.round(meta.km_missing + meta.km_independent),
-    kmMissing: meta.km_missing,
-    kmIndep: meta.km_independent,
-    stamp: `Page data exported on ${exported.toLocaleDateString('en-GB', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    })}.`,
+  const inHundreds = (value) => formatNumber(roundTo(value, 100));
+  const month = {month: 'long', year: 'numeric'};
+  const values = {
+    pathKm: meta.km_infra,
+    allKm: Math.round(meta.km_missing + meta.km_independent),
+    missingKm: meta.km_missing,
+    independentKm: meta.km_independent,
+    storyStrava: formatNumber(storyStreet.strava),
+    storyEstimate: inHundreds(storyStreet.est),
+    storyLow: inHundreds(storyStreet.low),
+    storyHigh: inHundreds(storyStreet.high),
+    topCounter: inHundreds(busiestCounter.day),
+    networkError: meta.network_error_pct,
+    lineError: meta.line_error_pct,
+    closeCount: meta.close_without_counter,
+    firstMonth: formatDate(meta.months[0], month),
+    lastMonth: formatDate(meta.months[1], month),
+    exported: formatDate(meta.exported, {day: 'numeric', ...month}),
   };
-  for (const [id, text] of Object.entries(texts)) {
-    byElementId(id).textContent = text;
+  for (const element of document.querySelectorAll('[data-value]')) {
+    const value = values[element.dataset.value];
+    if (value === undefined) {
+      throw new Error(`No result for ${element.dataset.value}`);
+    }
+    element.textContent = value;
   }
 }
 

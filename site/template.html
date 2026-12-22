@@ -74,8 +74,8 @@
             </p>
             <p>
               The grey lines are the paths that are physically separated from
-              traffic, <span id="kmInfra"></span> km in total. Between them,
-              cycling goes largely unmeasured.
+              traffic, <span data-value="pathKm"></span> km in total. Between
+              them, cycling goes largely unmeasured.
             </p>
             <p class="key"><i></i>Automatic counter, larger when busier</p>
           </div>
@@ -83,7 +83,7 @@
         <section class="step">
           <div class="card">
             <h2>Strava sees a few riders everywhere</h2>
-            <span class="big" id="n1"></span
+            <span class="big" data-value="storyStrava"></span
             ><span class="unit">Strava trips on an average weekday</span>
             <p>
               This is Quai de Mariemont, along the canal in Molenbeek. The
@@ -97,17 +97,19 @@
         <section class="step">
           <div class="card">
             <h2>Most riders are not on Strava</h2>
-            <span class="big" id="n2"></span
+            <span class="big" data-value="storyEstimate"></span
             ><span class="unit">estimated cyclists on an average weekday</span>
             <p>
               A model learned at the counters how Strava trips relate to
               everyone who rides by, given the weather, the day and the part of
-              the city. Applied here, it gives more cyclists than the busiest
-              counter registers (<span id="topCounter"></span>).
+              the city. Applied here, it gives about as many cyclists as the
+              busiest counter registers (<span data-value="topCounter"></span>).
             </p>
             <p class="small">
-              At the counters, the model is off by about 25% on average. Here
-              there is no counter to check it.
+              Six trained versions of the model give between
+              <span data-value="storyLow"></span> and
+              <span data-value="storyHigh"></span>. There is no counter here to
+              check them.
             </p>
             <p class="key">
               <i></i>On Strava
@@ -118,7 +120,7 @@
         </section>
         <section class="step">
           <div class="card">
-            <h2>30 streets, <span id="kmAll"></span> km</h2>
+            <h2>30 streets, <span data-value="allKm"></span> km</h2>
             <p>
               We repeated this for the 30 busiest streets without a separated
               path.
@@ -127,14 +129,14 @@
               <i class="bar m"></i
               ><span
                 ><b>Missing links</b> join two separated paths that already
-                exist: <span id="kmMissing"></span> km.</span
+                exist: <span data-value="missingKm"></span> km.</span
               >
             </p>
             <p class="key">
               <i class="bar ind"></i
               ><span
                 ><b>Independent busy streets</b> are not connected at both ends:
-                <span id="kmIndep"></span> km.</span
+                <span data-value="independentKm"></span> km.</span
               >
             </p>
             <p class="key"><i class="bar net"></i>Existing separated paths</p>
@@ -145,12 +147,61 @@
     </main>
     <footer>
       <div>
+        <section class="method">
+          <h2>How we estimated this</h2>
+          <ol>
+            <li>
+              <h3>Two sources</h3>
+              <p>
+                Strava Metro gives the number of recorded trips per piece of
+                street and per day. The 18 automatic counters of Brussels
+                Mobility register everyone who passes, but only in 18 places. We
+                used the weekdays from <span data-value="firstMonth"></span> to
+                <span data-value="lastMonth"></span>.
+              </p>
+            </li>
+            <li>
+              <h3>Choosing the streets</h3>
+              <p>
+                We left out every piece of street that runs along a path
+                separated from motor traffic. We joined the rest into continuous
+                streets of at least 250 metres and kept the 30 with the most
+                Strava trips in 2024.
+              </p>
+            </li>
+            <li>
+              <h3>Estimating cyclists</h3>
+              <p>
+                A neural network learned at the counters how Strava trips relate
+                to everyone who passes. It uses the trips of that day and the
+                seven weekdays before, the weather, the calendar and public
+                holidays. A street uses what was learned at the counter closest
+                to it.
+              </p>
+            </li>
+            <li>
+              <h3>Checking the estimates</h3>
+              <p>
+                On days kept apart from the training, it was off by
+                <span data-value="networkError"></span>% on average at the
+                counters. A straight line through the Strava trips and counts
+                was off by <span data-value="lineError"></span>%.
+              </p>
+            </li>
+          </ol>
+        </section>
         <section>
           <h2>What this does not show</h2>
           <ul>
             <li>
-              The volumes are estimates. The 25% error was measured at the
-              counters, not on these streets.
+              Estimates away from a counter are less certain. When we treated
+              each counter as a street without one, and used the nearest other
+              counter instead, only <span data-value="closeCount"></span> of the
+              18 estimates came within a factor of 1.5 of the real count.
+            </li>
+            <li>
+              The range on each street only shows how much six trained versions
+              of the network differ. The real uncertainty is larger.
             </li>
             <li>
               Painted lanes, bus lanes and cycle streets do not count as
@@ -179,10 +230,13 @@
           <p>
             Sara Tori, Floriano Tori and Vincent Ginis, Vrije Universiteit
             Brussel.
+          </p>
+          <p>
+            A version of this analysis was published in the
             <a href="https://doi.org/10.1016/j.urbmob.2026.100211"
-              >Leveraging Strava Metro Data to enhance urban cycling
-              infrastructure development in Brussels</a
-            >, Journal of Urban Mobility 9 (2026).
+              >Journal of Urban Mobility</a
+            >
+            (Tori, Tori &amp; Ginis, 2026).
           </p>
           <p>
             This report includes aggregated and de-identified data from Strava
@@ -192,7 +246,7 @@
             Counters and cycling infrastructure: Brussels Mobility. Background
             map: OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.
           </p>
-          <p id="stamp"></p>
+          <p>Page data exported on <span data-value="exported"></span>.</p>
         </section>
       </div>
     </footer>

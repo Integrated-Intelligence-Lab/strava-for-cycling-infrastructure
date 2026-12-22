@@ -416,13 +416,10 @@ a {
 #card .say {
   margin: 14px 4px 0;
 }
-#card .note {
-  margin: 14px 0 0;
-  padding: 11px 13px;
-  background: #fbede4;
-  border-radius: 7px;
+#card .range {
+  margin: 8px 4px 0;
   font-size: 16px;
-  line-height: 1.4;
+  color: var(--soft);
 }
 #card nav {
   display: flex;
@@ -514,6 +511,24 @@ footer ul {
 }
 footer li + li {
   margin-top: 9px;
+}
+footer .method {
+  grid-column: 1 / -1;
+}
+footer .method ol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px 72px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+footer .method li {
+  margin: 0;
+}
+footer .method h3 {
+  font-size: 22px;
+  margin-bottom: 6px;
 }
 footer a {
   color: #fff;
@@ -618,7 +633,6 @@ footer .credits {
   #card .where,
   #card dl,
   #card .say,
-  #card .note,
   #card nav {
     margin-top: 8px;
   }
@@ -643,7 +657,8 @@ footer .credits {
   .picked #pause {
     visibility: hidden;
   }
-  footer > div {
+  footer > div,
+  footer .method ol {
     grid-template-columns: 1fr;
   }
 }

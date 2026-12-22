@@ -50,32 +50,6 @@
    ]
   },
   {
-   "id": 31,
-   "name_fr": "Chemin des Tumuli",
-   "name_nl": "Tumuliweg",
-   "section": "forest path in the Sonian Forest",
-   "type": "independent",
-   "length_m": 977,
-   "point": [
-    153370,
-    162894
-   ],
-   "check": true
-  },
-  {
-   "id": 37,
-   "name_fr": "Avenue de Tervueren",
-   "name_nl": "Tervurenlaan",
-   "section": "between the forest and the regional border",
-   "type": "independent",
-   "length_m": 1173,
-   "point": [
-    156349,
-    167675
-   ],
-   "check": true
-  },
-  {
    "id": 39,
    "name_fr": "Avenue de Tervueren",
    "name_nl": "Tervurenlaan",
@@ -292,19 +266,6 @@
    ]
   },
   {
-   "id": 96,
-   "name_fr": "Cyclostrade C203",
-   "name_nl": "Fietssnelweg C203",
-   "section": "along the E40",
-   "type": "independent",
-   "length_m": 542,
-   "point": [
-    154226,
-    172097
-   ],
-   "check": true
-  },
-  {
    "id": 101,
    "name_fr": "Rue du Pommier",
    "name_nl": "Appelboomstraat",
@@ -362,6 +323,42 @@
    "point": [
     150555,
     167549
+   ]
+  },
+  {
+   "id": 201,
+   "name_fr": "Place Sainctelette",
+   "name_nl": "Saincteletteplaats",
+   "section": "to Place de l’Yser",
+   "type": "missing",
+   "length_m": 366,
+   "point": [
+    148524,
+    171976
+   ]
+  },
+  {
+   "id": 202,
+   "name_fr": "Unnamed path",
+   "name_nl": "Naamloos pad",
+   "section": "along the E411 in Auderghem",
+   "type": "independent",
+   "length_m": 283,
+   "point": [
+    155385,
+    166618
+   ]
+  },
+  {
+   "id": 203,
+   "name_fr": "Rue Pierre Marchant",
+   "name_nl": "Pierre Marchantstraat",
+   "section": "with Rue des Goujons",
+   "type": "independent",
+   "length_m": 512,
+   "point": [
+    146387,
+    169013
    ]
   }
  ]
