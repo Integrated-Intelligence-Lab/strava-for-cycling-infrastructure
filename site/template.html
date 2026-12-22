@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Where Brussels cycles without a separated path</title>
+    <style>
+      /*STYLE*/
+    </style>
+  </head>
+  <body>
+    <p id="nojs">
+      This is an interactive page. If you see only text, save the file and open
+      it in Chrome, Edge, Firefox or Safari.
+    </p>
+    <a class="skip" href="#explore">Skip to the map</a>
+    <main>
+      <div id="stage">
+        <canvas id="base" aria-hidden="true"></canvas>
+        <canvas
+          id="live"
+          role="img"
+          aria-label="Map of Brussels with the 30 streets and 18 counters. Use the street menu to select a street."
+        ></canvas>
+        <div id="tags" aria-hidden="true"></div>
+        <div id="tip"></div>
+        <section class="ui" id="panel" aria-label="Map controls">
+          <h2>Explore the 30 streets</h2>
+          <div class="switch" role="group" aria-label="Volume shown">
+            <button data-measure="strava" aria-pressed="false">
+              Strava trips</button
+            ><button data-measure="est" aria-pressed="true">
+              Estimated cyclists
+            </button>
+          </div>
+          <p class="small" id="unit"></p>
+          <div class="types" id="types"></div>
+          <div class="picks">
+            <label class="pick">Municipality<select id="mun"></select></label>
+            <label class="pick">Street<select id="street"></select></label>
+          </div>
+        </section>
+        <section
+          class="ui"
+          id="card"
+          aria-live="polite"
+          aria-label="Selected street"
+        ></section>
+        <button id="pause">Pause dots</button>
+        <div class="ui zoom">
+          <button class="t" id="home">Whole region</button
+          ><button id="out" aria-label="Zoom out">−</button
+          ><button id="in" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <div id="steps">
+        <section class="step">
+          <div class="hero plate">
+            <h1>Where Brussels cycles without a separated path</h1>
+            <p>
+              We looked for the busiest cycling streets in the region that have
+              no path separated from motor traffic, and estimated how many
+              people ride there.
+            </p>
+          </div>
+        </section>
+        <section class="step">
+          <div class="card">
+            <h2>18 counters for a whole region</h2>
+            <p>
+              Automatic counters register the bicycles and scooters that pass,
+              all year round, but only at their own spot.
+            </p>
+            <p>
+              The grey lines are the paths that are physically separated from
+              traffic, <span id="kmInfra"></span> km in total. Between them,
+              cycling goes largely unmeasured.
+            </p>
+            <p class="key"><i></i>Automatic counter, larger when busier</p>
+          </div>
+        </section>
+        <section class="step">
+          <div class="card">
+            <h2>Strava sees a few riders everywhere</h2>
+            <span class="big" id="n1"></span
+            ><span class="unit">Strava trips on an average weekday</span>
+            <p>
+              This is Quai de Mariemont, along the canal in Molenbeek. The
+              separated path runs on the other bank. This side has none, and no
+              counter either, but some of the people who pass record their ride
+              with Strava.
+            </p>
+            <p class="key"><i></i>One dot is 25 rides</p>
+          </div>
+        </section>
+        <section class="step">
+          <div class="card">
+            <h2>Most riders are not on Strava</h2>
+            <span class="big" id="n2"></span
+            ><span class="unit">estimated cyclists on an average weekday</span>
+            <p>
+              A model learned at the counters how Strava trips relate to
+              everyone who rides by, given the weather, the day and the part of
+              the city. Applied here, it gives more cyclists than the busiest
+              counter registers (<span id="topCounter"></span>).
+            </p>
+            <p class="small">
+              At the counters, the model is off by about 25% on average. Here
+              there is no counter to check it.
+            </p>
+            <p class="key">
+              <i></i>On Strava
+              <i class="m" style="margin-left: 12px"></i>Estimated, not on
+              Strava
+            </p>
+          </div>
+        </section>
+        <section class="step">
+          <div class="card">
+            <h2>30 streets, <span id="kmAll"></span> km</h2>
+            <p>
+              We repeated this for the 30 busiest streets without a separated
+              path.
+            </p>
+            <p class="key">
+              <i class="bar m"></i
+              ><span
+                ><b>Missing links</b> join two separated paths that already
+                exist: <span id="kmMissing"></span> km.</span
+              >
+            </p>
+            <p class="key">
+              <i class="bar ind"></i
+              ><span
+                ><b>Independent busy streets</b> are not connected at both ends:
+                <span id="kmIndep"></span> km.</span
+              >
+            </p>
+            <p class="key"><i class="bar net"></i>Existing separated paths</p>
+          </div>
+        </section>
+        <section id="explore" aria-label="Explore the map"></section>
+      </div>
+    </main>
+    <footer>
+      <div>
+        <section>
+          <h2>What this does not show</h2>
+          <ul>
+            <li>
+              The volumes are estimates. The 25% error was measured at the
+              counters, not on these streets.
+            </li>
+            <li>
+              Painted lanes, bus lanes and cycle streets do not count as
+              separated here, so some of these streets do have markings.
+            </li>
+            <li>
+              Street volumes cannot be added up. One person can ride along
+              several of them.
+            </li>
+            <li>
+              People who use Strava are not a cross-section of everyone who
+              cycles.
+            </li>
+            <li>
+              Figures are weekday averages for January to September 2024. The
+              infrastructure is as recorded in December 2024.
+            </li>
+            <li>
+              Dots show volume. They are not real people, and their direction
+              means nothing.
+            </li>
+          </ul>
+        </section>
+        <section class="credits">
+          <h2>Source</h2>
+          <p>
+            Sara Tori, Floriano Tori and Vincent Ginis, Vrije Universiteit
+            Brussel.
+            <a href="https://doi.org/10.1016/j.urbmob.2026.100211"
+              >Leveraging Strava Metro Data to enhance urban cycling
+              infrastructure development in Brussels</a
+            >, Journal of Urban Mobility 9 (2026).
+          </p>
+          <p>
+            This report includes aggregated and de-identified data from Strava
+            Metro.
+          </p>
+          <p>
+            Counters and cycling infrastructure: Brussels Mobility. Background
+            map: OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.
+          </p>
+          <p id="stamp"></p>
+        </section>
+      </div>
+    </footer>
+    <script type="application/json" id="results">
+      /*RESULTS*/
+    </script>
+    <script type="application/json" id="basemap">
+      /*BASEMAP*/
+    </script>
+    <script type="module">
+      /*SCRIPT*/
+    </script>
+  </body>
+</html>

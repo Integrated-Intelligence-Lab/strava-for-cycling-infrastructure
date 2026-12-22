@@ -1,203 +1,380 @@
+"""Builds the website: one results file and one self-contained page.
+
+Usage:
+    uv run python scripts/export_site_data.py [--page-only]
+
+Writes two files, which git ignores:
+    site/data.json: all results. The presentation figures read the same file.
+    site/brussels-cycling.html: the page, filled with these results.
+
+Both hold results derived from Strava Metro and may only be published after
+Strava has reviewed them. They contain one yearly figure per street and
+monthly indices per counter, but no segments and no daily Strava values.
 """
-Builds the interactive results page as one self-contained HTML file.
 
-    PYTHONPATH=. uv run python scripts/export_site_data.py [--data-only | --page-only]
-
-Reads the analysis results through the same functions as
-scripts/plot_presentation_figures.py, so the page and the presentation cannot
-disagree, and writes them into site/template.html:
-
-    site/data.json              - the numbers on the page (git-ignored)
-    site/brussels-cycling.html  - the page itself (git-ignored)
-
-Both hold results derived from Strava Metro and are not to be committed or
-published before Strava has reviewed them. Only one yearly figure per street
-and monthly indices per counter are exported: no segment ids, segment counts
-or daily Strava values. `--data-only` skips filling the template; `--page-only`
-refills it from the existing data.json, for when only the design changed.
-"""
+import argparse
 import base64
+import datetime
 import json
-import os
+import logging
+import pathlib
 import pickle
 import re
 import subprocess
-import sys
-from datetime import date
 
+import geopandas as gpd
+import numpy as np
 import pandas as pd
-from shapely.geometry import Point
+import shapely
 
-import plot_presentation_figures as results
-from src.geospatial_utilities import top30_strokes_iterative
-from src.loading_datasets import loading_bike_counters, loading_brussels_shape
+from src import aux_utilities
+from src import config
+from src import loading_datasets
+from src import strokes
 
-DATA_PATH = results.DATA_PATH
-SITE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "site")
+SITE_DIR = pathlib.Path(__file__).resolve().parents[1] / "site"
+DATA_FILE = SITE_DIR / "data.json"
+PAGE_FILE = SITE_DIR / "brussels-cycling.html"
+
+STREET_TYPES = ("missing", "independent")
 MIN_DAYS_PER_MONTH = 8
-FORBIDDEN = re.compile(r"edge_?uid|osm_?id|strava_trips", re.I)
+# A municipality is named when it holds at least this share of the street.
+MIN_MUNICIPALITY_SHARE = 0.25
+# How far a street may differ from its label.
+MAX_LABEL_DISTANCE_M = 10
+MAX_LENGTH_DIFFERENCE = 0.05
+OUTLINE_TOLERANCE_M = 6
+LINE_TOLERANCE_M = 2
+# Fields that would reveal single Strava segments.
+FORBIDDEN = re.compile(r"edge_?uid|osm_?id|strava_trips", re.IGNORECASE)
 
 
-def ints(coords, origin):
-    """Flat list of whole metres from the basemap origin, without repeated points."""
-    out = []
-    for x, y in coords:
-        p = [round(x - origin[0]), round(y - origin[1])]
-        if out[-2:] != p:
-            out += p
-    return out
+def to_flat_line(line: shapely.LineString, origin: list[float]) -> list[int]:
+    """Lists the coordinates of a line in whole metres from the origin."""
+    points = np.rint(np.asarray(line.coords)[:, :2] - origin).astype(int)
+    is_new = np.any(np.diff(points, axis=0) != 0, axis=1)
+    return points[np.r_[True, is_new]].ravel().tolist()
 
 
-def rings(geom, origin, tol):
-    geom = geom.simplify(tol)
-    return [ints(p.exterior.coords, origin) for p in getattr(geom, "geoms", [geom])]
+def to_rings(
+    geometry: shapely.Geometry, origin: list[float]
+) -> list[list[int]]:
+    """Lists the simplified outlines of a (Multi)Polygon."""
+    return [
+        to_flat_line(polygon.exterior, origin)
+        for polygon in shapely.get_parts(geometry.simplify(OUTLINE_TOLERANCE_M))
+    ]
 
 
-def lines(geom, origin, tol):
-    geom = geom.simplify(tol)
-    return [ints(p.coords, origin) for p in getattr(geom, "geoms", [geom])]
+def match_labels(selected: gpd.GeoDataFrame) -> dict[int, dict]:
+    """Finds the name and type of each street in streets.json.
 
+    Args:
+        selected: The selected strokes.
 
-def tidy_road(name):
-    """'Quai des Charbonnages 8 - 1080 Molenbeek-Saint-Jean' -> 'Quai des Charbonnages 8'."""
-    return re.split(r"\s+-\s+\d{4}\b", str(name))[0].strip()
+    Returns:
+        The label for each stroke index.
 
-
-def load_street_labels(strokes):
-    with open(f"{SITE}/streets.json", encoding="utf-8") as f:
-        labels = {int(k): v for k, v in json.load(f)["streets"].items()}
-    problems = []
-    for idx, row in strokes.iterrows():
-        label = labels.get(idx)
-        if label is None or not label.get("name_fr") or label.get("type") not in ("missing", "independent"):
-            problems.append(f"street {idx} has no name or type")
-        elif abs(label["length_m"] - row.geometry.length) > 0.05 * row.geometry.length:
-            problems.append(f"street {idx} is {row.geometry.length:.0f} m, the label was written for {label['length_m']} m")
+    Raises:
+        ValueError: A street has no label, or no longer resembles it.
+    """
+    with open(SITE_DIR / "streets.json", encoding="utf-8") as file:
+        labels = json.load(file)["streets"]
+    matches, problems = {}, []
+    for index, line in selected.geometry.items():
+        candidates = [
+            label
+            for label in labels
+            if line.distance(shapely.Point(label["point"]))
+            <= MAX_LABEL_DISTANCE_M
+            and abs(line.length / label["length_m"] - 1)
+            <= MAX_LENGTH_DIFFERENCE
+        ]
+        middle = line.interpolate(0.5, normalized=True)
+        where = f"{line.length:.0f} m around {middle.x:.0f}, {middle.y:.0f}"
+        if len(candidates) != 1:
+            problems.append(
+                f"{len(candidates)} labels for the street of {where}"
+            )
+        elif (
+            not candidates[0]["name_fr"]
+            or not candidates[0]["name_nl"]
+            or candidates[0]["type"] not in STREET_TYPES
+        ):
+            problems.append(f"no name or type for the street of {where}")
+        else:
+            matches[index] = candidates[0]
     if problems:
-        sys.exit("site/streets.json does not match the analysis:\n  " + "\n  ".join(problems))
-    return labels
+        raise ValueError("Check site/streets.json:\n" + "\n".join(problems))
+    return matches
 
 
-def build_streets(strokes, edges, municipalities, origin):
-    labels = load_street_labels(strokes)
-    days = results.predict_stroke_daily_volumes(edges)
-    estimate = days.groupby("stroke_index")["predicted"].mean()
-    n_days = days["date"].nunique()
-    out = []
-    for idx, row in strokes.iterrows():
-        inside = municipalities.intersection(row.geometry).length
-        main = municipalities.loc[inside[inside > 0.25 * row.geometry.length].sort_values(ascending=False).index]
-        label = labels[idx]
-        out.append({
-            "id": int(idx), "fr": label["name_fr"], "nl": label["name_nl"], "section": label["section"],
-            "type": label["type"], "check": label.get("check"), "m": round(row.geometry.length),
-            "mun": main["NAME_FRE"].tolist(),
-            "strava": round(row["median_total_strava_trips"] / n_days), "est": round(estimate[idx]),
-            "line": ints(row.geometry.simplify(2).coords, origin),
-        })
-    return sorted(out, key=lambda s: -s["est"]), days
+def main_municipalities(
+    line: shapely.LineString, municipalities: gpd.GeoDataFrame
+) -> list[str]:
+    """Names the municipalities of a street, the most important first."""
+    shares = municipalities.intersection(line).length / line.length
+    shares = shares[shares > MIN_MUNICIPALITY_SHARE]
+    order = shares.sort_values(ascending=False).index
+    return municipalities.loc[order, "NAME_FRE"].tolist()
 
 
-def build_counters(origin):
-    meta = pd.read_csv(f"{DATA_PATH}/bike_counters/raw/_counters_metadata.csv").set_index("device_name")
-    points = loading_bike_counters().set_index("device_name").geometry
-    daily = pd.read_csv(f"{DATA_PATH}/total_merged_dataset.csv", parse_dates=["date"],
-                        usecols=["date", "identifier_counter", "counter_trips", "strava_trips"])
-    with open(f"{DATA_PATH}/bike_counters/counter_years_to_exclude.pkl", "rb") as f:
-        for counter, years in pickle.load(f).items():
-            daily = daily[~((daily["identifier_counter"] == counter) & daily["date"].dt.year.isin(years))]
-    mean_2024 = results.counter_daily_volumes().groupby("identifier_counter")["counter_trips"].mean()
+def build_streets(
+    selected: gpd.GeoDataFrame,
+    volumes: pd.DataFrame,
+    municipalities: gpd.GeoDataFrame,
+    origin: list[float],
+) -> list[dict]:
+    """Collects all results per street, the busiest first.
 
-    months = pd.period_range("2019-01", daily["date"].max().to_period("M"), freq="M")
-    out = []
-    for device, group in daily.groupby("identifier_counter"):
-        monthly = group.groupby(group["date"].dt.to_period("M"))[["counter_trips", "strava_trips"]].agg(["mean", "count"])
-        monthly = monthly[monthly[("counter_trips", "count")] >= MIN_DAYS_PER_MONTH]
-        index = {}
-        for col, key in (("counter_trips", "c"), ("strava_trips", "s")):
-            series = monthly[(col, "mean")]
-            series = (100 * series / series.mean()).reindex(months)
-            index[key] = [None if pd.isna(v) else round(v) for v in series]
-        out.append({
-            "id": device, "fr": tidy_road(meta.loc[device, "road_fr"]), "nl": tidy_road(meta.loc[device, "road_nl"]),
-            "xy": ints([points[device].coords[0]], origin), "day": round(mean_2024[device]),
-            "r": round(group["counter_trips"].corr(group["strava_trips"]), 2), **index,
-        })
-    return sorted(out, key=lambda c: -c["day"]), [str(months[0]), str(months[-1])]
+    Args:
+        selected: The selected strokes.
+        volumes: Estimated cyclists per stroke and day.
+        municipalities: Outlines of the municipalities.
+        origin: Origin of the coordinates on the page.
 
-
-def check(data, region, origin):
-    assert len(data["streets"]) == 30 and len(data["counters"]) == 18
-    zone = region.geometry.iloc[0].buffer(50)
-    for street in data["streets"]:
-        assert street["est"] > street["strava"] > 0, street["id"]
-        assert all(zone.contains(Point(x + origin[0], y + origin[1]))
-                   for x, y in zip(street["line"][::2], street["line"][1::2])), street["id"]
-    for counter in data["counters"]:
-        assert zone.contains(Point(counter["xy"][0] + origin[0], counter["xy"][1] + origin[1])), counter["id"]
-    leak = FORBIDDEN.search(json.dumps(data))
-    assert leak is None, f"segment-level field in the export: {leak}"
-
-
-def git_commit():
-    run = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=SITE)
-    return run.stdout.strip() or None
+    Returns:
+        One dictionary per street.
+    """
+    labels = match_labels(selected)
+    estimates = volumes.groupby("stroke_index")["predicted"].mean()
+    day_count = volumes["date"].nunique()
+    streets = []
+    for index, stroke in selected.iterrows():
+        line, label = stroke.geometry, labels[index]
+        streets.append(
+            {
+                "id": label["id"],
+                "fr": label["name_fr"],
+                "nl": label["name_nl"],
+                "section": label["section"],
+                "type": label["type"],
+                "check": label.get("check", False),
+                "m": round(line.length),
+                "mun": main_municipalities(line, municipalities),
+                "strava": round(
+                    stroke["median_total_strava_trips"] / day_count
+                ),
+                "est": round(estimates[index]),
+                "line": to_flat_line(line.simplify(LINE_TOLERANCE_M), origin),
+            }
+        )
+    return sorted(streets, key=lambda street: -street["est"])
 
 
-def fill_template(data, basemap):
-    with open(f"{SITE}/template.html", encoding="utf-8") as f:
-        html = f.read()
-
-    def font(match):
-        with open(f"{SITE}/fonts/{match[1]}", "rb") as f:
-            return f"url(data:font/woff2;base64,{base64.b64encode(f.read()).decode()})"
-
-    html = re.sub(r"url\(fonts/([\w.-]+)\)", font, html)
-    for key, value in (("DATA", data), ("BASEMAP", basemap)):
-        slot = f"/*{key}*/null"
-        assert html.count(slot) == 1, f"template needs exactly one {slot}"
-        text = json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-        html = html.replace(slot, text)
-    out = f"{SITE}/brussels-cycling.html"
-    with open(out, "w", encoding="utf-8") as f:
-        f.write(html)
-    print(f"{out} ({os.path.getsize(out) / 1e6:.1f} MB)")
+def tidy_road_name(name: str) -> str:
+    """Removes the postal code and municipality from an address."""
+    return re.split(r"\s+-\s+\d{4}\b", name)[0].strip()
 
 
-def main():
-    with open(f"{SITE}/basemap.json", encoding="utf-8") as f:
-        basemap = json.load(f)
-    origin = basemap["origin"]
-    if "--page-only" in sys.argv:
-        with open(f"{SITE}/data.json", encoding="utf-8") as f:
-            return fill_template(json.load(f), basemap)
+def monthly_index(
+    days: pd.DataFrame, column: str, months: pd.PeriodIndex
+) -> list[int | None]:
+    """Returns the mean of each month, where 100 is the mean of all months."""
+    per_month = days.groupby(days["date"].dt.to_period("M"))[column]
+    means = per_month.mean()[per_month.count() >= MIN_DAYS_PER_MONTH]
+    index = (100 * means / means.mean()).reindex(months)
+    return [None if pd.isna(value) else round(value) for value in index]
 
-    region, municipalities = loading_brussels_shape()
-    _, infra, edges_full = results.load_inputs()
-    strokes, edges = top30_strokes_iterative(edges_full, n_start=500, n_step=100, length_min=250,
-                                             max_iter=50, verbose=False)
-    km_missing, km_independent, km_infra = results.check_against_paper(strokes, infra)
-    streets, days = build_streets(strokes, edges, municipalities, origin)
+
+def build_counters(origin: list[float]) -> tuple[list[dict], pd.PeriodIndex]:
+    """Collects all results per counter, the busiest first.
+
+    Args:
+        origin: Origin of the coordinates on the page.
+
+    Returns:
+        One dictionary per counter, and the months of the indices.
+    """
+    metadata = pd.read_csv(
+        config.COUNTERS_DIR / "raw" / "_counters_metadata.csv",
+        index_col="device_name",
+    )
+    points = loading_datasets.loading_bike_counters()
+    points = points.set_index("device_name").geometry
+    days = pd.read_csv(
+        config.MERGED_FILE,
+        parse_dates=["date"],
+        usecols=["date", "identifier_counter", "counter_trips", "strava_trips"],
+    )
+    with open(config.EXCLUDED_YEARS_FILE, "rb") as file:
+        days = aux_utilities.drop_excluded_years(days, pickle.load(file))
+    recent = strokes.counter_daily_volumes().groupby("identifier_counter")
+    daily_means = recent["counter_trips"].mean()
+    months = pd.period_range(
+        f"{config.YEARS[0]}-01", days["date"].max(), freq="M"
+    )
+    counters = [
+        {
+            "id": device,
+            "fr": tidy_road_name(metadata.loc[device, "road_fr"]),
+            "nl": tidy_road_name(metadata.loc[device, "road_nl"]),
+            "xy": to_flat_line(points[device], origin),
+            "day": round(daily_means[device]),
+            "r": round(group["counter_trips"].corr(group["strava_trips"]), 2),
+            "c": monthly_index(group, "counter_trips", months),
+            "s": monthly_index(group, "strava_trips", months),
+        }
+        for device, group in days.groupby("identifier_counter")
+    ]
+    return sorted(counters, key=lambda counter: -counter["day"]), months
+
+
+def current_commit() -> str:
+    """Returns the version of the code."""
+    return subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"],
+        capture_output=True,
+        check=True,
+        text=True,
+        cwd=SITE_DIR,
+    ).stdout.strip()
+
+
+def build_results(origin: list[float]) -> dict:
+    """Runs the last steps of the analysis and collects the results.
+
+    Args:
+        origin: Origin of the coordinates on the page.
+
+    Returns:
+        The content of site/data.json.
+    """
+    region, municipalities = loading_datasets.loading_brussels_shape()
+    paths = loading_datasets.loading_separated_bike_infrastructure()
+    selected, members, _ = strokes.busiest_strokes(
+        strokes.load_edges_without_path()
+    )
+    volumes = strokes.predict_daily_volumes(members)
+    streets = build_streets(selected, volumes, municipalities, origin)
     counters, months = build_counters(origin)
-
-    data = {
-        "streets": streets, "counters": counters,
-        "region": rings(region.geometry.iloc[0], origin, 6),
-        "municipalities": [{"fr": m.NAME_FRE, "nl": m.NAME_DUT, "rings": rings(m.geometry, origin, 6)}
-                           for m in municipalities.itertuples()],
-        "network": [line for geom in infra.geometry for line in lines(geom, origin, 2)],
+    labels = match_labels(selected)
+    types = pd.Series({index: label["type"] for index, label in labels.items()})
+    length_km = (selected.length / 1000).groupby(types).sum()
+    path_parts = paths.geometry.simplify(LINE_TOLERANCE_M).explode()
+    return {
+        "streets": streets,
+        "counters": counters,
+        "region": to_rings(region.geometry.iloc[0], origin),
+        "municipalities": [
+            {
+                "fr": row.NAME_FRE,
+                "nl": row.NAME_DUT,
+                "rings": to_rings(row.geometry, origin),
+            }
+            for row in municipalities.itertuples()
+        ],
+        "network": [to_flat_line(line, origin) for line in path_parts],
         "meta": {
-            "from": str(days["date"].min().date()), "to": str(days["date"].max().date()), "months": months,
-            "km_missing": round(km_missing, 1), "km_independent": round(km_independent, 1), "km_infra": round(km_infra),
-            "exported": str(date.today()), "commit": git_commit(), "model": os.path.basename(results.CHECKPOINT),
+            "from": str(volumes["date"].min().date()),
+            "to": str(volumes["date"].max().date()),
+            "months": [str(months[0]), str(months[-1])],
+            "km_missing": round(length_km["missing"], 1),
+            "km_independent": round(length_km["independent"], 1),
+            "km_infra": round(strokes.network_length_km(paths)),
+            "exported": str(datetime.date.today()),
+            "commit": current_commit(),
+            "model": config.MODEL_FILE.name,
         },
     }
-    check(data, region, origin)
-    with open(f"{SITE}/data.json", "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"{SITE}/data.json: {len(streets)} streets, {len(counters)} counters")
-    if "--data-only" not in sys.argv:
-        fill_template(data, basemap)
+
+
+def check_results(
+    results: dict, region: shapely.Geometry, origin: list[float]
+) -> None:
+    """Stops the build when results are incomplete or implausible.
+
+    Args:
+        results: Output of `build_results`.
+        region: Outline of the region.
+        origin: Origin of the coordinates on the page.
+
+    Raises:
+        ValueError: A check failed.
+    """
+    problems = []
+    if len(results["streets"]) != config.STROKE_COUNT:
+        problems.append(f"{len(results['streets'])} streets")
+    if len(results["counters"]) != config.COUNTER_COUNT:
+        problems.append(f"{len(results['counters'])} counters")
+    zone = region.buffer(50)
+    for street in results["streets"]:
+        if not street["est"] > street["strava"] > 0:
+            problems.append(f"volumes of street {street['id']}")
+        line = np.reshape(street["line"], (-1, 2)) + origin
+        if not zone.contains(shapely.LineString(line)):
+            problems.append(f"location of street {street['id']}")
+    for counter in results["counters"]:
+        if not zone.contains(shapely.Point(np.add(counter["xy"], origin))):
+            problems.append(f"location of counter {counter['id']}")
+    # `allow_nan` makes missing numbers fail here instead of on the page.
+    leak = FORBIDDEN.search(json.dumps(results, allow_nan=False))
+    if leak:
+        problems.append(f"segment-level field {leak[0]}")
+    if problems:
+        raise ValueError("The results are not complete: " + "; ".join(problems))
+
+
+def to_json(value: object) -> str:
+    """Writes compact JSON that is safe inside a script element."""
+    text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    return text.replace("<", "\\u003c")
+
+
+def fill_template(results: dict, basemap: dict) -> str:
+    """Combines the template, styles, script and data into one page.
+
+    Args:
+        results: Content of site/data.json.
+        basemap: Content of site/basemap.json.
+
+    Returns:
+        The page, which needs no other files.
+
+    Raises:
+        ValueError: The template does not have exactly one of each slot.
+    """
+
+    def embed_font(match: re.Match) -> str:
+        content = (SITE_DIR / "fonts" / match[1]).read_bytes()
+        encoded = base64.b64encode(content).decode()
+        return f"url(data:font/woff2;base64,{encoded})"
+
+    style = (SITE_DIR / "style.css").read_text(encoding="utf-8")
+    slots = {
+        "STYLE": re.sub(r"url\(fonts/([\w.-]+)\)", embed_font, style),
+        "SCRIPT": (SITE_DIR / "page.js").read_text(encoding="utf-8"),
+        "RESULTS": to_json(results),
+        "BASEMAP": to_json(basemap),
+    }
+    page = (SITE_DIR / "template.html").read_text(encoding="utf-8")
+    for name in slots:
+        if page.count(f"/*{name}*/") != 1:
+            raise ValueError(f"The template needs exactly one /*{name}*/.")
+    return re.sub(r"/\*([A-Z]+)\*/", lambda match: slots[match[1]], page)
+
+
+def main() -> None:
+    """Builds the results file and the page."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--page-only",
+        action="store_true",
+        help="keep the results and only rebuild the page",
+    )
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+
+    basemap = json.loads((SITE_DIR / "basemap.json").read_text("utf-8"))
+    origin = basemap["origin"]
+    if not args.page_only:
+        results = build_results(origin)
+        region, _ = loading_datasets.loading_brussels_shape()
+        check_results(results, region.geometry.iloc[0], origin)
+        DATA_FILE.write_text(to_json(results), encoding="utf-8")
+    results = json.loads(DATA_FILE.read_text("utf-8"))
+    PAGE_FILE.write_text(fill_template(results, basemap), encoding="utf-8")
+    logging.info("%s: %d kB", PAGE_FILE, PAGE_FILE.stat().st_size // 1000)
 
 
 if __name__ == "__main__":

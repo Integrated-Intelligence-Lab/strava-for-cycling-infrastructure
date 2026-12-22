@@ -1,0 +1,368 @@
+{
+ "_about": "Names and types of the streets, edited by hand. 'id' is the number in the published paper; streets that were not in the paper start at 201. 'point' lies halfway along the street (Lambert 72). The build uses it, with the length, to find the street again when the analysis changes.",
+ "streets": [
+  {
+   "id": 3,
+   "name_fr": "Quai d'Aa",
+   "name_nl": "Aakaai",
+   "section": "",
+   "type": "missing",
+   "length_m": 1528,
+   "point": [
+    145261,
+    167534
+   ]
+  },
+  {
+   "id": 8,
+   "name_fr": "Quai de Mariemont",
+   "name_nl": "Mariemontkaai",
+   "section": "",
+   "type": "missing",
+   "length_m": 378,
+   "point": [
+    147356,
+    170884
+   ]
+  },
+  {
+   "id": 14,
+   "name_fr": "Square Maréchal Montgomery",
+   "name_nl": "Maarschalk Montgomeryplein",
+   "section": "",
+   "type": "independent",
+   "length_m": 307,
+   "point": [
+    152786,
+    169670
+   ]
+  },
+  {
+   "id": 29,
+   "name_fr": "Avenue Delleur",
+   "name_nl": "Delleurlaan",
+   "section": "with Chaussée de La Hulpe",
+   "type": "missing",
+   "length_m": 1634,
+   "point": [
+    152844,
+    164991
+   ]
+  },
+  {
+   "id": 31,
+   "name_fr": "Chemin des Tumuli",
+   "name_nl": "Tumuliweg",
+   "section": "forest path in the Sonian Forest",
+   "type": "independent",
+   "length_m": 977,
+   "point": [
+    153370,
+    162894
+   ],
+   "check": true
+  },
+  {
+   "id": 37,
+   "name_fr": "Avenue de Tervueren",
+   "name_nl": "Tervurenlaan",
+   "section": "between the forest and the regional border",
+   "type": "independent",
+   "length_m": 1173,
+   "point": [
+    156349,
+    167675
+   ],
+   "check": true
+  },
+  {
+   "id": 39,
+   "name_fr": "Avenue de Tervueren",
+   "name_nl": "Tervurenlaan",
+   "section": "west of Montgomery",
+   "type": "missing",
+   "length_m": 404,
+   "point": [
+    152498,
+    169726
+   ]
+  },
+  {
+   "id": 41,
+   "name_fr": "Avenue de Diane",
+   "name_nl": "Dianalaan",
+   "section": "Bois de la Cambre",
+   "type": "independent",
+   "length_m": 859,
+   "point": [
+    150104,
+    166715
+   ]
+  },
+  {
+   "id": 42,
+   "name_fr": "Rue Antoine Dansaert",
+   "name_nl": "Antoine Dansaertstraat",
+   "section": "from Porte de Flandre",
+   "type": "independent",
+   "length_m": 698,
+   "point": [
+    148313,
+    171213
+   ]
+  },
+  {
+   "id": 47,
+   "name_fr": "Rue de la Loi",
+   "name_nl": "Wetstraat",
+   "section": "with Rue des Colonies",
+   "type": "independent",
+   "length_m": 590,
+   "point": [
+    149730,
+    170659
+   ]
+  },
+  {
+   "id": 52,
+   "name_fr": "Avenue de Tervueren",
+   "name_nl": "Tervurenlaan",
+   "section": "east of Montgomery",
+   "type": "missing",
+   "length_m": 422,
+   "point": [
+    152974,
+    169567
+   ]
+  },
+  {
+   "id": 54,
+   "name_fr": "Avenue de la Couronne",
+   "name_nl": "Kroonlaan",
+   "section": "with Rue du Trône",
+   "type": "independent",
+   "length_m": 2597,
+   "point": [
+    150599,
+    168968
+   ]
+  },
+  {
+   "id": 67,
+   "name_fr": "Quai du Hainaut",
+   "name_nl": "Henegouwenkaai",
+   "section": "",
+   "type": "missing",
+   "length_m": 404,
+   "point": [
+    147930,
+    171257
+   ]
+  },
+  {
+   "id": 73,
+   "name_fr": "Avenue de la Belle Alliance",
+   "name_nl": "Belle Alliancelaan",
+   "section": "Bois de la Cambre",
+   "type": "independent",
+   "length_m": 287,
+   "point": [
+    150320,
+    166219
+   ]
+  },
+  {
+   "id": 76,
+   "name_fr": "Avenue des Arts",
+   "name_nl": "Kunstlaan",
+   "section": "",
+   "type": "independent",
+   "length_m": 278,
+   "point": [
+    149952,
+    170408
+   ]
+  },
+  {
+   "id": 77,
+   "name_fr": "Boulevard Saint-Michel",
+   "name_nl": "Sint-Michielslaan",
+   "section": "south of Montgomery",
+   "type": "missing",
+   "length_m": 359,
+   "point": [
+    152682,
+    169450
+   ]
+  },
+  {
+   "id": 79,
+   "name_fr": "Boulevard de la Woluwe",
+   "name_nl": "Woluwedal",
+   "section": "near the regional border",
+   "type": "independent",
+   "length_m": 494,
+   "point": [
+    155286,
+    171380
+   ]
+  },
+  {
+   "id": 83,
+   "name_fr": "Avenue de Tervueren",
+   "name_nl": "Tervurenlaan",
+   "section": "east of Montgomery, service road",
+   "type": "missing",
+   "length_m": 334,
+   "point": [
+    152974,
+    169619
+   ]
+  },
+  {
+   "id": 86,
+   "name_fr": "Boulevard Louis Schmidt",
+   "name_nl": "Louis Schmidtlaan",
+   "section": "with Boulevard Saint-Michel",
+   "type": "missing",
+   "length_m": 1248,
+   "point": [
+    152515,
+    169038
+   ]
+  },
+  {
+   "id": 87,
+   "name_fr": "Boulevard Louis Schmidt",
+   "name_nl": "Louis Schmidtlaan",
+   "section": "with Boulevard Saint-Michel, northern part",
+   "type": "missing",
+   "length_m": 385,
+   "point": [
+    152516,
+    168969
+   ]
+  },
+  {
+   "id": 88,
+   "name_fr": "Avenue d'Itterbeek",
+   "name_nl": "Itterbeekse Laan",
+   "section": "",
+   "type": "independent",
+   "length_m": 891,
+   "point": [
+    144391,
+    169359
+   ]
+  },
+  {
+   "id": 89,
+   "name_fr": "Avenue Louise",
+   "name_nl": "Louizalaan",
+   "section": "southern end",
+   "type": "independent",
+   "length_m": 328,
+   "point": [
+    150166,
+    167655
+   ]
+  },
+  {
+   "id": 91,
+   "name_fr": "Boulevard Brand Whitlock",
+   "name_nl": "Brand Whitlocklaan",
+   "section": "with Boulevard Auguste Reyers",
+   "type": "missing",
+   "length_m": 1264,
+   "point": [
+    152626,
+    170313
+   ]
+  },
+  {
+   "id": 94,
+   "name_fr": "Boulevard Louis Schmidt",
+   "name_nl": "Louis Schmidtlaan",
+   "section": "southern part",
+   "type": "missing",
+   "length_m": 343,
+   "point": [
+    152307,
+    168667
+   ]
+  },
+  {
+   "id": 96,
+   "name_fr": "Cyclostrade C203",
+   "name_nl": "Fietssnelweg C203",
+   "section": "along the E40",
+   "type": "independent",
+   "length_m": 542,
+   "point": [
+    154226,
+    172097
+   ],
+   "check": true
+  },
+  {
+   "id": 101,
+   "name_fr": "Rue du Pommier",
+   "name_nl": "Appelboomstraat",
+   "section": "",
+   "type": "independent",
+   "length_m": 1827,
+   "point": [
+    142927,
+    169109
+   ]
+  },
+  {
+   "id": 106,
+   "name_fr": "Chaussée de Waterloo",
+   "name_nl": "Waterloosesteenweg",
+   "section": "",
+   "type": "independent",
+   "length_m": 276,
+   "point": [
+    150415,
+    165144
+   ]
+  },
+  {
+   "id": 108,
+   "name_fr": "Rue des Palais Outre-Ponts",
+   "name_nl": "Paleizenstraat over de Bruggen",
+   "section": "",
+   "type": "missing",
+   "length_m": 644,
+   "point": [
+    149435,
+    174031
+   ]
+  },
+  {
+   "id": 123,
+   "name_fr": "Chaussée de La Hulpe",
+   "name_nl": "Terhulpsesteenweg",
+   "section": "",
+   "type": "missing",
+   "length_m": 356,
+   "point": [
+    152522,
+    165033
+   ]
+  },
+  {
+   "id": 149,
+   "name_fr": "Avenue Émile Duray",
+   "name_nl": "Émile Duraylaan",
+   "section": "",
+   "type": "independent",
+   "length_m": 359,
+   "point": [
+    150555,
+    167549
+   ]
+  }
+ ]
+}
