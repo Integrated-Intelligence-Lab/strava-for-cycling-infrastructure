@@ -70,6 +70,12 @@ dependencies = [
     "wandb==0.20.1",
 ]
 
+[dependency-groups]
+dev = [
+    "pytest==8.4.2",
+    "ruff==0.14.0",
+]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -86,3 +92,40 @@ explicit = true
 torch = { index = "pytorch-cu121" }
 torchvision = { index = "pytorch-cu121" }
 torchaudio = { index = "pytorch-cu121" }
+
+# Style rules are explained in CODE_STYLE.md.
+[tool.ruff]
+line-length = 80
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # Layout.
+    "F",  # Unused or undefined names.
+    "I",  # Import order.
+    "N",  # Naming.
+    "D",  # Docstrings.
+    "ANN",  # Type hints.
+    "B",  # Likely bugs, such as mutable default values.
+    "BLE",  # Overly broad exceptions.
+    "ERA",  # Commented-out code.
+    "S101", "S102", "S307",  # No assert (outside tests), exec or eval.
+    "UP",  # Current Python syntax.
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.isort]
+force-single-line = true
+force-sort-within-sections = true
+known-first-party = ["src", "scripts"]
+
+[tool.ruff.lint.per-file-ignores]
+"notebooks/*" = ["D", "ANN", "E501"]
+"tests/*" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["data: needs the licensed local data in DATA_PATH"]
