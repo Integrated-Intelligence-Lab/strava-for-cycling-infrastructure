@@ -203,6 +203,7 @@ results/figures/interactive_*.html
 !/site/
 site/data.json
 site/photos/
+site/street_views/
 site/brussels-cycling.html
 
 # Strava segments and their labels are licensed data

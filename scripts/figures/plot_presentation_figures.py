@@ -33,7 +33,14 @@ OUTPUT_DIR = config.FIGURES_DIR / "presentation"
 # Colours of the VUB template.
 BLUE = "#00339F"
 ORANGE = "#FF6600"
-TYPE_COLORS = {"missing": ORANGE, "independent": BLUE}
+TEAL = "#0F9385"
+PLUM = "#A3336B"
+TYPE_COLORS = {
+    "missing": ORANGE,
+    "independent": BLUE,
+    "beside": TEAL,
+    "doubt": PLUM,
+}
 PATH_GREY = "#B4B4B4"
 LIGHT_GREY = "#E3E3E3"
 MID_GREY = "#7A7A7A"
@@ -267,7 +274,7 @@ def plot_street_types(
     streets: gpd.GeoDataFrame,
     totals: dict,
 ) -> plt.Figure:
-    """Shows which streets are missing links and which are independent."""
+    """Shows the type of each street."""
     figure, ax = plt.subplots(figsize=(6.0, 5.6), constrained_layout=True)
     region.boundary.plot(ax=ax, color="black", linewidth=0.6, alpha=0.7)
     paths.plot(ax=ax, color=PATH_GREY, linewidth=0.6, zorder=0)
@@ -280,6 +287,8 @@ def plot_street_types(
             totals["km_independent"],
             2,
         ),
+        ("beside", "Fietspad ernaast", totals["km_beside"], 3),
+        ("doubt", "Twijfelgevallen", totals["km_doubt"], 3),
     ):
         group = streets[streets["type"] == street_type]
         color = TYPE_COLORS[street_type]
@@ -372,10 +381,12 @@ def _style_volume_axes(ax: plt.Axes, ranked: gpd.GeoDataFrame) -> None:
         handles=[
             patches.Patch(color=ORANGE, label="Ontbrekende schakel"),
             patches.Patch(color=BLUE, label="Zelfstandige drukke as"),
+            patches.Patch(color=TEAL, label="Fietspad ernaast"),
+            patches.Patch(color=PLUM, label="Twijfelgeval"),
         ],
         loc="upper center",
         bbox_to_anchor=(0.5, 1.0),
-        ncol=2,
+        ncol=4,
         frameon=False,
         fontsize=11,
         handlelength=1.2,

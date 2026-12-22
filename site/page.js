@@ -9,13 +9,30 @@
 const COLORS = {
   missing: '#D9743A',
   independent: '#3A5DAE',
+  beside: '#0F9385',
+  doubt: '#A3336B',
   ink: '#1B2A4A',
 };
-const DOT_BANDS = {missing: '#FAE6DA', independent: '#DFE7F6'};
+const DOT_BANDS = {
+  missing: '#FAE6DA',
+  independent: '#DFE7F6',
+  beside: '#D6EEEA',
+  doubt: '#F5DFEA',
+};
 const TYPE_NAMES = {
   missing: 'Missing links',
   independent: 'Independent busy streets',
+  beside: 'Cycle path available',
+  doubt: 'In doubt',
 };
+const TYPE_TEXTS = {
+  missing: '<b>Missing link:</b> it joins two existing separated paths.',
+  independent:
+    '<b>Independent busy street:</b> it is not connected to separated paths ' +
+    'at both ends.',
+};
+/** Types that need an explanation per street. */
+const SPECIAL_TYPES = ['beside', 'doubt'];
 const RIDES_PER_DOT = 25;
 /** Street that the story follows: Quai de Mariemont. */
 const STORY_STREET_ID = 8;
@@ -171,7 +188,7 @@ const shapes = {
 const state = {
   step: Step.TITLE,
   measure: 'est',
-  types: {missing: true, independent: true},
+  types: {missing: true, independent: true, beside: true, doubt: true},
   municipality: '',
   selected: null,
   hovered: null,
@@ -703,14 +720,24 @@ function formatRange(low, high) {
   return from === to ? `all about ${from}` : `${from} to ${to}`;
 }
 
+/** Returns the button to the street-level photos, if there are any. */
+function viewsButtonHtml(street) {
+  const hasViews = results.views.some((view) => view.place === street.id);
+  return hasViews
+    ? `<button data-place="${street.id}">Street-level photos</button>`
+    : '';
+}
+
+/** Returns the aerial photo and the sources of a street. */
+const photoOf = (street) =>
+  results.photos.find((photo) => photo.street === street.id);
+
 /** Builds the card of a street. */
 function cardHtml(street) {
   const activeClass = (measure) => (state.measure === measure ? 'on' : '');
-  const type =
-    street.type === 'missing'
-      ? '<b>Missing link:</b> it joins two existing separated paths.'
-      : '<b>Independent busy street:</b> it is not connected to separated ' +
-        'paths at both ends.';
+  const type = SPECIAL_TYPES.includes(street.type)
+    ? `<b>${TYPE_NAMES[street.type]}:</b> ${escapeHtml(photoOf(street).caption)}`
+    : TYPE_TEXTS[street.type];
   return `
     <div class="plate"><h3>
       <span>${escapeHtml(street.fr)}</span>
@@ -730,6 +757,7 @@ function cardHtml(street) {
       Six trained models: ${formatRange(street.low, street.high)}
     </p>
     <p class="say">${type} ${compareWithCounters(street)}</p>
+    ${viewsButtonHtml(street)}
     <nav>
       <button id="close">Back to map</button>
       <button id="prev" aria-label="Busier street">↑ Busier</button>
@@ -1114,33 +1142,36 @@ const SCALE_BAR_M = 20;
 const PHOTO_GROUPS = [
   {
     key: 'clear',
-    title: 'Clear cases',
+    title: 'Clear: no separated path',
     text:
-      'On these streets the busy line is the road itself. Cyclists are not ' +
-      'separated from motor traffic. A painted lane, a bus lane or a cycle ' +
-      'street does not change that.',
+      'These are the missing links and the independent busy streets on the ' +
+      'map. Cyclists share the road here. A painted lane, a bus lane or a ' +
+      'cycle street does not change that.',
+    has: (street) => !SPECIAL_TYPES.includes(street.type),
   },
   {
     key: 'beside',
-    title: 'A separated path beside it, but people ride on the road',
+    title: 'Cycle path available, but many ride on the road next to it',
     text:
-      'Brussels Mobility lists a separated path within 10 metres of these ' +
-      'streets. Strava still records many riders on the road itself. Dotted ' +
+      'These streets are green on the map. A separated path runs within 10 ' +
+      'metres, but Strava still records many riders on the road. Dotted ' +
       'lines are the other places where Strava records riders.',
+    has: (street) => street.type === 'beside',
   },
   {
     key: 'doubt',
-    title: 'Doubtful cases',
+    title: 'In doubt',
     text:
-      'The data of Brussels Mobility decide which streets are in the list. ' +
-      'The photo and OpenStreetMap are only a check, and here at least one ' +
-      'of them suggests that cyclists are already away from motor traffic.',
+      'These streets are purple on the map. All or part of them may already ' +
+      'be separated from motor traffic.',
+    has: (street) => street.type === 'doubt',
   },
 ];
 const SOURCE_ANSWERS = {yes: 'Yes', partly: 'Partly', no: 'No'};
 const PHOTO_SOURCES = [
   {key: 'mobility', name: 'Brussels Mobility', role: 'decides'},
   {key: 'photo', name: 'Aerial photo', role: 'check'},
+  {key: 'street', name: 'Street photos', role: 'check'},
   {key: 'osm', name: 'OpenStreetMap', role: 'check'},
 ];
 
@@ -1157,7 +1188,8 @@ function photoLinesHtml(lines, className) {
 /** Returns what each source says about a street, if that is known. */
 function sourcesHtml(sources) {
   if (!sources.mobility) return '';
-  const rows = PHOTO_SOURCES.map(({key, name, role}) => {
+  const known = PHOTO_SOURCES.filter(({key}) => sources[key]);
+  const rows = known.map(({key, name, role}) => {
     const {separated, text} = sources[key];
     return `<div class="${role}">
       <dt>${name}<span>${role}</span></dt>
@@ -1173,6 +1205,20 @@ function sourcesHtml(sources) {
   </div>`;
 }
 
+/** Returns an aerial photo with the lines on top. */
+function aerialHtml(photo, file, name) {
+  const barWidth = (100 * SCALE_BAR_M) / photo.width_m;
+  return `<div class="photo">
+    <img src="${file}" alt="Aerial photo of ${name}">
+    <svg viewBox="0 0 ${PHOTO_SIZE_PX.join(' ')}" aria-hidden="true">
+      ${photoLinesHtml(photo.paths, 'path')}
+      ${photoLinesHtml(photo.others, 'other')}
+      ${photoLinesHtml(photo.busy, 'busy')}
+    </svg>
+    <span class="scale" style="width:${barWidth}%">${SCALE_BAR_M} m</span>
+  </div>`;
+}
+
 /** Returns one photo with its lines and caption. */
 function photoHtml(photo, files) {
   const street = streetsById.get(photo.street);
@@ -1183,23 +1229,15 @@ function photoHtml(photo, files) {
       ? ''
       : `<p><b>${photo.road_pct}% of the Strava trips here are on the road</b>,
           and ${100 - photo.road_pct}% on the path beside it.</p>`;
-  const barWidth = (100 * SCALE_BAR_M) / photo.width_m;
   return `<figure>
-    <div class="photo">
-      <img src="${files[photo.street]}" alt="Aerial photo of ${name}">
-      <svg viewBox="0 0 ${PHOTO_SIZE_PX.join(' ')}" aria-hidden="true">
-        ${photoLinesHtml(photo.paths, 'path')}
-        ${photoLinesHtml(photo.others, 'other')}
-        ${photoLinesHtml(photo.busy, 'busy')}
-      </svg>
-      <span class="scale" style="width:${barWidth}%">${SCALE_BAR_M} m</span>
-    </div>
+    ${aerialHtml(photo, files[photo.street], name)}
     <figcaption>
       <h3>${name}</h3>
       <p class="small">${escapeHtml(street.section)}</p>
       <p class="small">About ${estimate} cyclists per weekday</p>
       ${usage}
       <p>${escapeHtml(photo.caption)}</p>${sourcesHtml(photo.sources)}
+      ${viewsButtonHtml(street)}
       <button data-street="${street.id}">Show on the map</button>
     </figcaption>
   </figure>`;
@@ -1213,8 +1251,10 @@ function fillPhotos() {
   const busiestFirst = [...results.photos].sort(
     (a, b) => streetsById.get(b.street).est - streetsById.get(a.street).est,
   );
-  container.innerHTML = PHOTO_GROUPS.map(({key, title, text}) => {
-    const photos = busiestFirst.filter((photo) => photo.group === key);
+  container.innerHTML = PHOTO_GROUPS.map(({key, title, text, has}) => {
+    const photos = busiestFirst.filter((photo) =>
+      has(streetsById.get(photo.street)),
+    );
     return `<section class="photo-group" id="${key}">
       <h2>${title}</h2><p>${text}</p>
       <div>${photos.map((photo) => photoHtml(photo, files)).join('')}</div>
@@ -1222,28 +1262,247 @@ function fillPhotos() {
   }).join('');
 }
 
+/* ---------- a page per place ---------- */
+
+/** Places that are not on the map, because we count them as separated. */
+const leftOut = results.flagged.filter((flag) => !flag.street);
+const CERTAINTY = {
+  confirmed: 'Street-level photos show it.',
+  check: 'Not sure yet. Somebody still has to look on site.',
+};
+const TREATMENTS = {
+  separated: 'We count it as separated, so it is not on the map.',
+  not_separated: 'It stays on the map for now, marked as in doubt.',
+};
+const LOCATOR_SIZE_PX = [300, 190];
+const LOCATOR_MARGIN_PX = 26;
+
+/** Combines what is known about a street or a flagged place. */
+function findPlace(key) {
+  const flag = results.flagged.find(
+    (place) => String(place.street ?? place.id) === key,
+  );
+  const street = streetsById.get(Number(key));
+  if (!flag && !street) return null;
+  const views = results.views.filter((view) => String(view.place) === key);
+  const photo = street ? photoOf(street) : {...flag, others: [], caption: ''};
+  return {
+    key,
+    flag,
+    street,
+    views,
+    photo,
+    fr: street ? street.fr : flag.name_fr,
+    nl: street ? street.nl : flag.name_nl,
+    where: street
+      ? describeLocation(street)
+      : `${flag.municipality}, ${flag.m} m.`,
+    lines: street ? [street.line] : flag.lines,
+  };
+}
+
+/** Formats a date of which the day, and perhaps the month, is left out. */
+const formatMonth = (date) =>
+  date.length === 4
+    ? date
+    : formatDate(date.slice(0, 7), {month: 'long', year: 'numeric'});
+
+/** Draws the street with a number where each photo was taken. */
+function locatorHtml({lines, views}) {
+  const points = lines.map((line) =>
+    Array.from({length: line.length / 2}, (_, i) => [
+      line[2 * i],
+      line[2 * i + 1],
+    ]),
+  );
+  const all = [...points.flat(), ...views.map((view) => view.xy)];
+  const [xs, ys] = [0, 1].map((axis) => all.map((point) => point[axis]));
+  const [minX, maxX] = [Math.min(...xs), Math.max(...xs)];
+  const [minY, maxY] = [Math.min(...ys), Math.max(...ys)];
+  const [boxWidth, boxHeight] = LOCATOR_SIZE_PX;
+  const scale = Math.min(
+    (boxWidth - 2 * LOCATOR_MARGIN_PX) / Math.max(1, maxX - minX),
+    (boxHeight - 2 * LOCATOR_MARGIN_PX) / Math.max(1, maxY - minY),
+  );
+  const place = ([x, y]) => [
+    Math.round(boxWidth / 2 + (x - (minX + maxX) / 2) * scale),
+    Math.round(boxHeight / 2 - (y - (minY + maxY) / 2) * scale),
+  ];
+  const drawn = points
+    .map((line) => `<polyline points="${line.map(place).join(' ')}"/>`)
+    .join('');
+  const dots = views
+    .map((view, i) => {
+      const [x, y] = place(view.xy);
+      return `<g transform="translate(${x} ${y})">
+        <circle r="12"/><text dy="5">${i + 1}</text></g>`;
+    })
+    .join('');
+  return `<svg class="locator" viewBox="0 0 ${boxWidth} ${boxHeight}"
+    role="img" aria-label="Where the photos were taken along the street">
+    ${drawn}${dots}</svg>`;
+}
+
+/** Returns the street-level photos of a place. */
+function viewsHtml({views, fr}) {
+  if (!views.length) {
+    return `<p class="none">There are no usable street-level photos of this
+      place yet.</p>`;
+  }
+  const files = readJson('view-files');
+  const figures = views.map(
+    (view, i) => `<figure>
+      <img src="${files[view.file]}" width="960" height="640"
+        alt="Street-level photo ${i + 1} of ${escapeHtml(fr)}">
+      <figcaption><b>${i + 1}</b> ${formatMonth(view.date)}
+        <span>Photo: ${escapeHtml(view.by)}, Panoramax</span></figcaption>
+    </figure>`,
+  );
+  return `<div class="views">${figures.join('')}</div>`;
+}
+
+/** Returns why a place was flagged and how we treat it. */
+function flagHtml(flag) {
+  const evidence = flag.evidence.map(
+    ({source, date, text}) =>
+      `<li><b>${source}, ${formatMonth(date)}</b> ${escapeHtml(text)}</li>`,
+  );
+  return `<section class="flag">
+    <h2>${flag.street ? 'Why there is doubt' : 'Why it is not on the map'}</h2>
+    <dl>
+      <div><dt>Brussels Mobility data</dt><dd>${escapeHtml(flag.listed)}</dd></div>
+      <div><dt>What we see</dt><dd>${escapeHtml(flag.seen)}</dd></div>
+      <div><dt>In our analysis</dt><dd>${TREATMENTS[flag.treated_as]}</dd></div>
+    </dl>
+    <ul>${evidence.join('')}</ul>
+  </section>`;
+}
+
+/** Returns the page of one place. */
+function placeHtml(place) {
+  const {street, flag, photo, key} = place;
+  const facts = street
+    ? `<p class="fact"><b>${formatNumber(roundTo(street.est, 10))}</b>
+        cyclists per weekday, estimated</p>`
+    : '';
+  const file = readJson('photo-files')[key];
+  const name = `${escapeHtml(place.fr)} / ${escapeHtml(place.nl)}`;
+  const about = flag ? '' : sourcesHtml(photo.sources ?? {});
+  return `<div><button class="back">← Back</button></div>
+    <header>
+      <div>
+        <div class="plate"><h1>
+          <span>${escapeHtml(place.fr)}</span>
+          <span>${escapeHtml(place.nl)}</span>
+        </h1></div>
+        <p class="where">${escapeHtml(place.where)}</p>
+        ${facts}
+        ${street ? `<button data-street="${key}">Show on the map</button>` : ''}
+      </div>
+      ${place.views.length ? locatorHtml(place) : ''}
+    </header>
+    ${flag ? flagHtml(flag) : ''}
+    <section><h2>At street level</h2>${viewsHtml(place)}</section>
+    <section><h2>From above</h2>
+      <div class="above">
+        ${aerialHtml(photo, file, name)}
+        <div>
+          <p class="legend"><i class="busy"></i>Busy line (Strava)</p>
+          ${
+            photo.others.length
+              ? '<p class="legend"><i class="other"></i>Other lines (Strava)</p>'
+              : ''
+          }
+          <p class="legend"><i class="path"></i>Separated path (Brussels
+            Mobility)</p>
+          <p>${escapeHtml(photo.caption)}</p>${about}
+        </div>
+      </div>
+    </section>`;
+}
+
+/** Returns one place in the overview of places that are not on the map. */
+function leftOutHtml(flag) {
+  const place = findPlace(flag.id);
+  const view = place.views.at(-1);
+  const name = `${escapeHtml(place.fr)} / ${escapeHtml(place.nl)}`;
+  const image = view
+    ? `<div class="photo">
+        <img src="${readJson('view-files')[view.file]}"
+          alt="Street-level photo of ${name}"></div>`
+    : aerialHtml(place.photo, readJson('photo-files')[place.key], name);
+  return `<figure>
+    ${image}
+    <figcaption>
+      <h3>${name}</h3>
+      <p class="small">${escapeHtml(place.where)}</p>
+      <p><b>Brussels Mobility:</b> ${escapeHtml(flag.listed)}</p>
+      <p><b>What we see:</b> ${escapeHtml(flag.seen)}</p>
+      <p><b>How sure:</b> ${CERTAINTY[flag.status]}</p>
+      <button data-place="${place.key}">See photos and sources</button>
+    </figcaption>
+  </figure>`;
+}
+
+/** Fills the tab with places not on the map, the first time that it opens. */
+function fillLeftOut() {
+  const container = byElementId('left-out');
+  if (container.childElementCount) return;
+  container.innerHTML = leftOut.map(leftOutHtml).join('');
+}
+
 /* ---------- tabs ---------- */
 
-const VIEWS = ['map', 'photos'];
+const TABS = ['map', 'photos', 'others'];
 /** How far each tab was scrolled when the visitor left it. */
-const scrollPositions = {map: 0, photos: 0};
+const scrollPositions = {map: 0, photos: 0, others: 0};
 let currentTab = 'map';
+/** Key of the place whose page is open, or null. */
+let openPlace = null;
+
+/** Shows the page of a place, or the current tab when there is none. */
+function updateViews() {
+  for (const tab of TABS) {
+    const isCurrent = tab === currentTab;
+    byElementId(`view-${tab}`).hidden = !isCurrent || openPlace !== null;
+    const button = byElementId(`tab-${tab}`);
+    button.setAttribute('aria-selected', isCurrent);
+    button.tabIndex = isCurrent ? 0 : -1;
+  }
+  byElementId('view-place').hidden = openPlace === null;
+  window.scrollTo(0, openPlace === null ? scrollPositions[currentTab] : 0);
+  updateStep();
+}
+
+/** Remembers how far the tab was scrolled. */
+function saveScroll() {
+  if (openPlace === null) scrollPositions[currentTab] = window.scrollY;
+}
 
 /** Opens a tab where the visitor left it. */
 function showTab(name) {
-  if (name === currentTab) return;
-  scrollPositions[currentTab] = window.scrollY;
+  if (name === currentTab && openPlace === null) return;
+  saveScroll();
   currentTab = name;
-  if (name === 'photos') fillPhotos();
-  for (const view of VIEWS) {
-    const isOpen = view === name;
-    byElementId(`view-${view}`).hidden = !isOpen;
-    const tab = byElementId(`tab-${view}`);
-    tab.setAttribute('aria-selected', isOpen);
-    tab.tabIndex = isOpen ? 0 : -1;
+  if (openPlace !== null) {
+    openPlace = null;
+    history.pushState(null, '', location.pathname + location.search);
   }
-  window.scrollTo(0, scrollPositions[name]);
-  updateStep();
+  if (name === 'photos') fillPhotos();
+  if (name === 'others') fillLeftOut();
+  updateViews();
+}
+
+/** Opens or closes the page of a place, to match the address. */
+function followAddress() {
+  const match = location.hash.match(/^#place-([\w-]+)$/);
+  const place = match && findPlace(match[1]);
+  if ((place ? place.key : null) === openPlace) return;
+  saveScroll();
+  openPlace = place ? place.key : null;
+  if (place) byElementId('view-place').innerHTML = placeHtml(place);
+  updateViews();
+  if (place) byElementId('view-place').querySelector('.back').focus();
 }
 
 /** Opens the map with one street selected. */
@@ -1260,23 +1519,41 @@ function showOnMap(street) {
   selectStreet(street);
 }
 
+/** Opens what a button in one of the pages asks for. */
+function followButton(event) {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.place) {
+    // The browser would scroll back before the tab is visible again.
+    history.scrollRestoration = 'manual';
+    location.hash = `place-${button.dataset.place}`;
+  } else if (button.dataset.street) {
+    showOnMap(streetsById.get(Number(button.dataset.street)));
+  } else if (button.classList.contains('back')) {
+    showTab(currentTab);
+  }
+}
+
 /** Connects the tabs and the controls of the photos. */
 function connectTabs() {
-  for (const view of VIEWS) {
-    byElementId(`tab-${view}`).addEventListener('click', () => showTab(view));
+  for (const tab of TABS) {
+    byElementId(`tab-${tab}`).addEventListener('click', () => showTab(tab));
   }
   byElementId('bar').addEventListener('keydown', (event) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    showTab(VIEWS.find((view) => view !== currentTab));
+    const step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
+    if (!step) return;
+    const next = TABS.indexOf(currentTab) + step + TABS.length;
+    showTab(TABS[next % TABS.length]);
     byElementId(`tab-${currentTab}`).focus();
   });
   byElementId('show-lines').addEventListener('change', (event) => {
     byElementId('photos').classList.toggle('no-lines', !event.target.checked);
   });
-  byElementId('photos').addEventListener('click', (event) => {
-    const button = event.target.closest('[data-street]');
-    if (button) showOnMap(streetsById.get(Number(button.dataset.street)));
-  });
+  for (const id of ['photos', 'left-out', 'view-place', 'card']) {
+    byElementId(id).addEventListener('click', followButton);
+  }
+  window.addEventListener('hashchange', followAddress);
+  window.addEventListener('popstate', followAddress);
 }
 
 /* ---------- numbers in the text ---------- */
@@ -1292,16 +1569,19 @@ function fillNumbers() {
   const {meta} = results;
   const inHundreds = (value) => formatNumber(roundTo(value, 100));
   const month = {month: 'long', year: 'numeric'};
-  const countPhotos = (group) =>
-    results.photos.filter((photo) => photo.group === group).length;
+  const countType = (name) =>
+    streets.filter((street) => street.type === name).length;
   const values = {
-    clearCount: countPhotos('clear'),
-    besideCount: countPhotos('beside'),
-    doubtCount: countPhotos('doubt'),
+    clearCount: countType('missing') + countType('independent'),
+    besideCount: countType('beside'),
+    doubtCount: countType('doubt'),
+    leftOutCount: leftOut.length,
     pathKm: meta.km_infra,
-    allKm: Math.round(meta.km_missing + meta.km_independent),
+    allKm: meta.km_streets,
     missingKm: meta.km_missing,
     independentKm: meta.km_independent,
+    besideKm: meta.km_beside,
+    doubtKm: meta.km_doubt,
     storyStrava: formatNumber(storyStreet.strava),
     storyEstimate: inHundreds(storyStreet.est),
     storyLow: inHundreds(storyStreet.low),
@@ -1336,6 +1616,7 @@ function main() {
   connectTabs();
   resize();
   updateStep();
+  followAddress();
   new ResizeObserver(resize).observe(stage);
   new IntersectionObserver(([entry]) => {
     isStageVisible = entry.isIntersecting;

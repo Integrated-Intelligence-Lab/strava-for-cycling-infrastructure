@@ -38,16 +38,22 @@ from src import strokes
 SITE_DIR = pathlib.Path(__file__).resolve().parents[1] / "site"
 DATA_FILE = SITE_DIR / "data.json"
 PAGE_FILE = SITE_DIR / "brussels-cycling.html"
+CORRECTIONS_FILE = SITE_DIR.parent / "scripts" / "matching" / "corrections.json"
 
 STREET_TYPES = ("missing", "independent")
-PHOTO_GROUPS = ("clear", "beside", "doubt")
+# Streets with a separated path beside them, or that may already be separated,
+# have a category of their own on the page.
+SPECIAL_TYPES = ("beside", "doubt")
 # A separated path runs beside a street when it is this close over more than
 # this share of the street.
 PATH_BESIDE_M = 10
 MIN_BESIDE_SHARE = 0.5
 # A segment lies on a path when it stays this close to it.
 ON_PATH_M = 3
+# What Brussels Mobility, the aerial photo and OpenStreetMap say. Street-level
+# photos do not exist everywhere.
 PHOTO_SOURCES = {"mobility", "photo", "osm"}
+FLAG_STATUSES = ("confirmed", "check")
 SOURCE_ANSWERS = {"yes", "partly", "no"}
 # Other Strava lines are drawn when they have at least this share of the trips
 # of the busy line.
@@ -66,6 +72,7 @@ MAX_LENGTH_DIFFERENCE = 0.05
 # there as at the busiest counter.
 STORY_STREET_ID = 8
 CLOSE_FACTOR = 1.5
+IMAGE_TYPES = {".jpg": "jpeg", ".webp": "webp"}
 OUTLINE_TOLERANCE_M = 6
 LINE_TOLERANCE_M = 2
 # Fields that would reveal single Strava segments.
@@ -126,7 +133,9 @@ def match_labels(selected: gpd.GeoDataFrame) -> dict[int, dict]:
         ):
             problems.append(f"no name or type for the street of {where}")
         else:
-            matches[index] = candidates[0]
+            label = candidates[0]
+            label = label | {"type": label.get("shown_as", label["type"])}
+            matches[index] = label
     if problems:
         raise ValueError("Check site/streets.json:\n" + "\n".join(problems))
     return matches
@@ -246,11 +255,13 @@ def build_photos(
         One dictionary per photo, with lines in pixels.
 
     Raises:
-        ValueError: A street has no photo, is in the wrong group, or lacks
-            what each source says.
+        ValueError: A street has no photo, is in the wrong category, or
+            lacks what each source says.
     """
     photos = json.loads((SITE_DIR / "photos.json").read_text("utf-8"))["photos"]
     photos_by_street = {photo["street"]: photo for photo in photos}
+    corrections = json.loads(CORRECTIONS_FILE.read_text("utf-8"))
+    flagged = {p.get("street") for p in corrections["flagged_places"]}
     near_path = paths.unary_union.buffer(PATH_BESIDE_M)
     segments = strokes.add_trips(
         loading_datasets.load_strava_edges().rename(
@@ -266,19 +277,23 @@ def build_photos(
             continue
         path_share = line.intersection(near_path).length / line.length
         is_beside = path_share > MIN_BESIDE_SHARE
-        if is_beside != (photo["group"] == "beside"):
+        expected = {"beside"} if is_beside else set(STREET_TYPES)
+        if street_id in flagged:
+            expected = {"doubt"}
+        if label["type"] not in expected:
             problems.append(
-                f"street {street_id} has a separated path beside "
-                f"{path_share:.0%} of it, but is in '{photo['group']}'"
+                f"street {street_id} is '{label['type']}' instead of "
+                f"{' or '.join(sorted(expected))}"
             )
+        is_special = label["type"] in SPECIAL_TYPES
         sources = photo.get("sources", {})
-        if photo["group"] != "clear" and sources.keys() != PHOTO_SOURCES:
+        if is_special and not sources.keys() >= PHOTO_SOURCES:
             problems.append(f"sources missing for street {street_id}")
         if any(s["separated"] not in SOURCE_ANSWERS for s in sources.values()):
             problems.append(f"unknown answer of a source, street {street_id}")
         busy = gpd.GeoSeries([line], crs=selected.crs)
         others = busy.iloc[:0]
-        if photo["group"] != "clear":
+        if is_special:
             others = other_strava_lines(selected.loc[index], segments)
         road_share = None
         if is_beside:
@@ -286,7 +301,6 @@ def build_photos(
         results.append(
             {
                 "street": street_id,
-                "group": photo["group"],
                 "caption": photo["caption"],
                 "sources": sources,
                 "road_pct": road_share,
@@ -299,6 +313,55 @@ def build_photos(
     if problems:
         raise ValueError("Check site/photos.json:\n" + "\n".join(problems))
     return results
+
+
+def build_flagged(paths: gpd.GeoDataFrame, origin: list[float]) -> list[dict]:
+    """Collects the places where the data of Brussels Mobility seem wrong.
+
+    Args:
+        paths: The separated paths.
+        origin: Origin of the coordinates on the page.
+
+    Returns:
+        One dictionary per place, without its Strava segments. Places outside
+        the 30 streets have their own lines and aerial photo.
+    """
+    corrections = json.loads(CORRECTIONS_FILE.read_text("utf-8"))
+    edges = loading_datasets.load_strava_edges().set_index("edgeUID").geometry
+    results = []
+    for place in corrections["flagged_places"]:
+        hidden = ("segments", "center", "half_height_m")
+        result = {k: v for k, v in place.items() if k not in hidden}
+        if "segments" in place:
+            line = shapely.line_merge(edges[place["segments"]].unary_union)
+            parts = shapely.get_parts(line.simplify(LINE_TOLERANCE_M))
+            busy = gpd.GeoSeries([line], crs=edges.crs)
+            result |= {
+                "m": round(line.length),
+                "lines": [to_flat_line(part, origin) for part in parts],
+                "width_m": aerial_photos.photo_width_m(place),
+                "busy": aerial_photos.lines_in_photo(place, busy),
+                "paths": aerial_photos.lines_in_photo(place, paths.geometry),
+            }
+        results.append(result)
+    return results
+
+
+def build_views(origin: list[float]) -> list[dict]:
+    """Lists the street-level photos, with their position on the page."""
+    views = json.loads((SITE_DIR / "street_views.json").read_text("utf-8"))
+    return [
+        {
+            "place": view["place"],
+            "file": f"{view['id']}_{view['heading']}",
+            "xy": [
+                round(c - o) for c, o in zip(view["point"], origin, strict=True)
+            ],
+            "date": view["date"],
+            "by": view["by"],
+        }
+        for view in views["views"]
+    ]
 
 
 def tidy_road_name(name: str) -> str:
@@ -429,12 +492,17 @@ def build_results(origin: list[float]) -> dict:
         ],
         "network": [to_flat_line(line, origin) for line in path_parts],
         "photos": build_photos(selected, paths),
+        "flagged": build_flagged(paths, origin),
+        "views": build_views(origin),
         "meta": {
             "from": str(dates.min().date()),
             "to": str(dates.max().date()),
             "months": [str(months[0]), str(months[-1])],
+            "km_streets": round(length_km.sum()),
             "km_missing": round(length_km["missing"], 1),
             "km_independent": round(length_km["independent"], 1),
+            "km_beside": round(length_km["beside"], 1),
+            "km_doubt": round(length_km["doubt"], 1),
             "km_infra": round(strokes.network_length_km(paths)),
             **summarise_errors(),
             "exported": str(datetime.date.today()),
@@ -477,8 +545,18 @@ def check_results(
         if not zone.contains(shapely.Point(np.add(counter["xy"], origin))):
             problems.append(f"location of counter {counter['id']}")
     for photo in results["photos"]:
-        if photo["group"] not in PHOTO_GROUPS or not photo["busy"]:
-            problems.append(f"group or line of photo {photo['street']}")
+        if not photo["busy"]:
+            problems.append(f"line of photo {photo['street']}")
+    known = {street["id"] for street in results["streets"]}
+    for place in results["flagged"]:
+        if place["status"] not in FLAG_STATUSES or not (
+            place.get("busy") or place.get("street") in known
+        ):
+            problems.append(f"status or line of flagged place {place['id']}")
+    known |= {place["id"] for place in results["flagged"]}
+    for view in results["views"]:
+        if view["place"] not in known:
+            problems.append(f"street-level photo of unknown {view['place']}")
     # `allow_nan` makes missing numbers fail here instead of on the page.
     leak = FORBIDDEN.search(json.dumps(results, allow_nan=False))
     if leak:
@@ -512,9 +590,13 @@ def fill_template(results: dict, basemap: dict) -> str:
         encoded = base64.b64encode(content).decode()
         return f"url(data:font/woff2;base64,{encoded})"
 
-    def embed_photo(street_id: int) -> str:
-        content = (SITE_DIR / "photos" / f"{street_id}.jpg").read_bytes()
-        return f"data:image/jpeg;base64,{base64.b64encode(content).decode()}"
+    def embed_image(path: pathlib.Path) -> str:
+        encoded = base64.b64encode(path.read_bytes()).decode()
+        return f"data:image/{IMAGE_TYPES[path.suffix]};base64,{encoded}"
+
+    photos = [photo["street"] for photo in results.get("photos", [])]
+    photos += [p["id"] for p in results.get("flagged", []) if "busy" in p]
+    views = [view["file"] for view in results.get("views", [])]
 
     style = (SITE_DIR / "style.css").read_text(encoding="utf-8")
     slots = {
@@ -524,8 +606,14 @@ def fill_template(results: dict, basemap: dict) -> str:
         "BASEMAP": to_json(basemap),
         "PHOTOS": to_json(
             {
-                photo["street"]: embed_photo(photo["street"])
-                for photo in results.get("photos", [])
+                name: embed_image(SITE_DIR / "photos" / f"{name}.jpg")
+                for name in photos
+            }
+        ),
+        "VIEWS": to_json(
+            {
+                name: embed_image(SITE_DIR / "street_views" / f"{name}.webp")
+                for name in views
             }
         ),
     }

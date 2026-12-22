@@ -27,6 +27,8 @@
   --plate: #2f4f99;
   --missing: #d9743a;
   --indep: #3a5dae;
+  --beside: #0f9385;
+  --doubt: #a3336b;
   --ink: #1b2a4a;
   --soft: #56647f;
   --sky: #dde6f3;
@@ -296,6 +298,12 @@ a {
 .key i.ind {
   background: var(--indep);
 }
+.key i.beside {
+  background: var(--beside);
+}
+.key i.doubt {
+  background: var(--doubt);
+}
 .key i.net {
   background: #98a3b5;
   height: 4px;
@@ -525,13 +533,13 @@ button:hover {
   display: block;
 }
 
-/* Aerial photos */
-#view-photos {
+/* Aerial photos, flagged places and the page of one place */
+.sheet {
   min-height: calc(100vh - var(--bar));
   padding: 48px clamp(16px, 5vw, 80px) 88px;
   background: #fff;
 }
-#view-photos > * {
+.sheet > * {
   max-width: 1160px;
   margin-inline: auto;
 }
@@ -556,24 +564,28 @@ button:hover {
   border-bottom: 1.5px solid var(--line);
   font-size: 16px;
 }
-.photo-key i {
+.photo-key i,
+.legend i {
   display: inline-block;
   width: 28px;
   margin-right: 9px;
   border-radius: 4px;
   vertical-align: middle;
 }
-.photo-key .busy {
+.photo-key .busy,
+.legend .busy {
   height: 5px;
   background: #ff7a1a;
 }
-.photo-key .other {
+.photo-key .other,
+.legend .other {
   height: 6px;
   border-radius: 0;
   background: radial-gradient(circle, #ff7a1a 2.6px, transparent 3px) 0 0 / 7px
     6px;
 }
-.photo-key .path {
+.photo-key .path,
+.legend .path {
   height: 9px;
   background: #19c3ff;
 }
@@ -603,7 +615,8 @@ button:hover {
   max-width: 40em;
   margin-top: 8px;
 }
-.photo-group > div {
+.photo-group > div,
+.grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 36px 32px;
@@ -743,7 +756,9 @@ figcaption .small:empty {
   background: var(--ink);
   color: #fff;
 }
-figcaption button {
+figcaption button,
+#card > button,
+#view-place button {
   min-height: 44px;
   margin-top: 10px;
   padding: 8px 14px;
@@ -751,6 +766,144 @@ figcaption button {
   border-radius: 7px;
   background: #fff;
   cursor: pointer;
+}
+
+/* The page of one place */
+#view-place > section {
+  margin-top: 48px;
+}
+#view-place h2 {
+  margin-bottom: 16px;
+  font-size: 32px;
+}
+#view-place .back {
+  display: block;
+  margin-top: 0;
+}
+#view-place header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+  margin-top: 20px;
+}
+#view-place .plate {
+  display: inline-block;
+  padding: 22px 34px 24px;
+}
+#view-place h1 {
+  font-size: clamp(28px, 3.6vw, 44px);
+}
+#view-place h1 span {
+  display: block;
+}
+#view-place .where {
+  margin-top: 16px;
+}
+.fact b {
+  font: 700 30px/1.2 var(--sign);
+}
+.locator {
+  width: 300px;
+  border-radius: 8px;
+  background: var(--pale);
+}
+.locator polyline {
+  fill: none;
+  stroke: #ff7a1a;
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.locator circle {
+  fill: var(--ink);
+  stroke: #fff;
+  stroke-width: 2px;
+}
+.locator text {
+  fill: #fff;
+  font: 600 15px/1 var(--read);
+  text-anchor: middle;
+}
+.views {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.views img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: var(--pale);
+}
+.views figure:only-child,
+.views figure:last-child:nth-child(3) {
+  grid-column: 1 / -1;
+}
+.views figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  margin-top: 8px;
+  font-size: 16px;
+}
+.views figcaption b {
+  width: 26px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  line-height: 26px;
+  text-align: center;
+}
+.views figcaption span {
+  margin-left: auto;
+  color: var(--soft);
+}
+.above {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 24px 32px;
+  align-items: start;
+}
+.above p {
+  margin-top: 10px;
+}
+.above .legend {
+  margin-top: 0;
+  font-size: 16px;
+}
+.flag {
+  padding: 24px 28px 26px;
+  border-radius: 10px;
+  background: var(--pale);
+}
+.flag dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px 32px;
+  margin: 0;
+}
+.flag dt {
+  font-weight: 600;
+}
+.flag dd {
+  margin: 4px 0 0;
+}
+.flag ul {
+  margin: 20px 0 0;
+  padding: 14px 0 0;
+  border-top: 1.5px solid var(--line);
+  list-style: none;
+  font-size: 16px;
+}
+.flag li + li {
+  margin-top: 6px;
+}
+.flag li b {
+  margin-right: 6px;
 }
 
 footer {
@@ -921,7 +1074,7 @@ footer .credits {
   .picked #pause {
     visibility: hidden;
   }
-  #view-photos {
+  .sheet {
     padding: 30px 12px 56px;
   }
   .photo-key {
@@ -936,6 +1089,10 @@ footer .credits {
   .photo-group {
     scroll-margin-top: calc(var(--bar) + 120px);
   }
+  .views,
+  .above,
+  .flag dl,
+  .grid,
   .photo-group > div,
   #clear > div,
   footer > div,

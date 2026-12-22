@@ -20,7 +20,7 @@ def test_every_number_in_the_text_is_filled_in() -> None:
     script = (SITE_DIR / "page.js").read_text("utf-8")
     names = set(re.findall(r'data-value="(\w+)"', template))
     block = script[script.index("const values = {") :]
-    known = set(re.findall(r"^    (\w+):", block, flags=re.MULTILINE))
+    known = set(re.findall(r"^    (\w+)[:,]", block, flags=re.MULTILINE))
     assert names and names <= known
 
 

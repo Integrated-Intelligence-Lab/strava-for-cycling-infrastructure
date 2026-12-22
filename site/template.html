@@ -30,7 +30,15 @@
           aria-selected="false"
           tabindex="-1"
         >
-          Aerial photos
+          The 30 streets</button
+        ><button
+          role="tab"
+          id="tab-others"
+          aria-controls="view-others"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          Not on the map
         </button>
       </div>
     </header>
@@ -149,7 +157,7 @@
               <h2>30 streets, <span data-value="allKm"></span> km</h2>
               <p>
                 We repeated this for the 30 busiest streets without a separated
-                path.
+                path in the data of Brussels Mobility.
               </p>
               <p class="key">
                 <i class="bar m"></i
@@ -165,23 +173,45 @@
                   ends: <span data-value="independentKm"></span> km.</span
                 >
               </p>
+              <p class="key">
+                <i class="bar beside"></i
+                ><span
+                  ><b>Cycle path available:</b> a separated path runs right
+                  beside the road, but many ride on the road:
+                  <span data-value="besideKm"></span> km.</span
+                >
+              </p>
+              <p class="key">
+                <i class="bar doubt"></i
+                ><span
+                  ><b>In doubt:</b> these may already be separated:
+                  <span data-value="doubtKm"></span> km.</span
+                >
+              </p>
               <p class="key"><i class="bar net"></i>Existing separated paths</p>
             </div>
           </section>
           <section id="explore" aria-label="Explore the map"></section>
         </div>
       </div>
-      <div id="view-photos" role="tabpanel" aria-labelledby="tab-photos" hidden>
+      <div
+        id="view-photos"
+        class="sheet"
+        role="tabpanel"
+        aria-labelledby="tab-photos"
+        hidden
+      >
         <div class="intro">
           <h1>The 30 streets from the air</h1>
           <p>
-            Separated means separated from motor traffic, so paint never counts.
-            For <span data-value="clearCount"></span> of the 30 streets the
-            picture is clear.
+            These are the same 30 streets as on the map. For
+            <span data-value="clearCount"></span> it is clear that there is no
+            separated path.
             <a href="#beside">Another <span data-value="besideCount"></span></a>
-            have a separated path right beside the road, and for
+            have a cycle path right beside the road, and for
             <a href="#doubt">the last <span data-value="doubtCount"></span></a>
-            there is doubt. Each photo shows only a part of the street.
+            there is doubt. Separated means separated from motor traffic, so
+            paint never counts. Each photo shows only a part of the street.
           </p>
           <p class="small">
             The photos are from 2023, the path data from December 2024 and
@@ -203,6 +233,25 @@
         </div>
         <div id="photos"></div>
       </div>
+      <div
+        id="view-others"
+        class="sheet"
+        role="tabpanel"
+        aria-labelledby="tab-others"
+        hidden
+      >
+        <div class="intro">
+          <h1>Places we left off the map</h1>
+          <p>
+            These <span data-value="leftOutCount"></span> places are not among
+            the 30 streets. Brussels Mobility does not list a separated path
+            there, but we think that there is one. We keep track of them here,
+            with what we saw and when.
+          </p>
+        </div>
+        <div id="left-out" class="grid"></div>
+      </div>
+      <div id="view-place" class="sheet" hidden></div>
     </main>
     <footer>
       <div>
@@ -304,7 +353,12 @@
           <p>
             Counters and cycling infrastructure: Brussels Mobility. Background
             map: OpenStreetMap contributors, OpenMapTiles, OpenFreeMap. Aerial
-            photos: National Geographic Institute (NGI), 2023.
+            photos: National Geographic Institute (NGI), 2023. Street-level
+            photos: contributors of
+            <a href="https://panoramax.xyz">Panoramax</a>,
+            <a href="https://creativecommons.org/licenses/by-sa/4.0/"
+              >CC BY-SA 4.0</a
+            >, cropped.
           </p>
           <p>Page data exported on <span data-value="exported"></span>.</p>
         </section>
@@ -318,6 +372,9 @@
     </script>
     <script type="application/json" id="photo-files">
       /*PHOTOS*/
+    </script>
+    <script type="application/json" id="view-files">
+      /*VIEWS*/
     </script>
     <script type="module">
       /*SCRIPT*/

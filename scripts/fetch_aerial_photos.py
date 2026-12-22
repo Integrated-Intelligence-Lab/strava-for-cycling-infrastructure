@@ -3,9 +3,10 @@
 Usage:
     uv run python scripts/fetch_aerial_photos.py
 
-Reads the locations from site/photos.json and writes one JPEG per street to
-site/photos. The photos come from the National Geographic Institute (NGI) of
-Belgium.
+Reads the locations from site/photos.json and, for the flagged places outside
+the 30 streets, from scripts/matching/corrections.json. Writes one JPEG per
+place to site/photos. The photos come from the National Geographic Institute
+(NGI) of Belgium.
 """
 
 import io
@@ -18,7 +19,9 @@ import requests
 
 from src import aerial_photos
 
-SITE_DIR = pathlib.Path(__file__).resolve().parents[1] / "site"
+SCRIPTS_DIR = pathlib.Path(__file__).resolve().parent
+SITE_DIR = SCRIPTS_DIR.parent / "site"
+CORRECTIONS_FILE = SCRIPTS_DIR / "matching" / "corrections.json"
 SERVICE_URL = "https://wms.ngi.be/inspire/ortho/service"
 JPEG_QUALITY = 72
 
@@ -27,7 +30,7 @@ def fetch_photo(photo: dict) -> Image.Image:
     """Downloads one photo.
 
     Args:
-        photo: Entry of site/photos.json.
+        photo: Entry with `center` and `half_height_m`.
 
     Returns:
         The photo.
@@ -58,8 +61,11 @@ def main() -> None:
     folder = SITE_DIR / "photos"
     folder.mkdir(exist_ok=True)
     photos = json.loads((SITE_DIR / "photos.json").read_text("utf-8"))
-    for photo in photos["photos"]:
-        path = folder / f"{photo['street']}.jpg"
+    flagged = json.loads(CORRECTIONS_FILE.read_text("utf-8"))["flagged_places"]
+    places = {photo["street"]: photo for photo in photos["photos"]}
+    places |= {place["id"]: place for place in flagged if "center" in place}
+    for name, photo in places.items():
+        path = folder / f"{name}.jpg"
         fetch_photo(photo).save(path, quality=JPEG_QUALITY, optimize=True)
         logging.info("%s: %d kB", path.name, path.stat().st_size // 1000)
 

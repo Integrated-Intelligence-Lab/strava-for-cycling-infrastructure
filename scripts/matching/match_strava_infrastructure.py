@@ -4,7 +4,7 @@ Usage:
     uv run python scripts/matching/match_strava_infrastructure.py
 
 Matches the whole region with one group of settings, refines the cells where
-that works less well, and applies the corrections in manual_labels.json. Writes
+that works less well, and applies the corrections in corrections.json. Writes
 the labels, the scores per cell and the segments without a separated path.
 """
 
@@ -23,7 +23,7 @@ from src import config
 from src import loading_datasets
 from src import matching
 
-MANUAL_LABELS_FILE = pathlib.Path(__file__).with_name("manual_labels.json")
+CORRECTIONS_FILE = pathlib.Path(__file__).with_name("corrections.json")
 GLOBAL_SIGMA_M = 4
 SETTINGS_PER_SIGMA = 40
 MIN_SCORE = 0.95
@@ -124,14 +124,19 @@ def apply_manual_labels(labels: pd.DataFrame) -> pd.DataFrame:
     Raises:
         ValueError: A corrected segment does not exist.
     """
-    with open(MANUAL_LABELS_FILE, encoding="utf-8") as file:
-        manual = json.load(file)
+    corrections = json.loads(CORRECTIONS_FILE.read_text("utf-8"))
+    groups = [
+        (place["treated_as"], place["segments"])
+        for place in corrections["flagged_places"]
+        if "segments" in place
+    ]
+    groups.extend(corrections["matching_fixes"].items())
     labels = labels.copy()
-    for key, value in (("separated", True), ("not_separated", False)):
-        is_listed = labels["edge_uid"].isin(manual[key])
-        if is_listed.sum() != len(manual[key]):
-            raise ValueError(f"Unknown segments in '{key}' of the manual list.")
-        labels.loc[is_listed, "has_separated_path"] = value
+    for treated_as, segments in groups:
+        is_listed = labels["edge_uid"].isin(segments)
+        if is_listed.sum() != len(segments):
+            raise ValueError(f"Unknown segments in {CORRECTIONS_FILE.name}.")
+        labels.loc[is_listed, "has_separated_path"] = treated_as == "separated"
     return labels
 
 

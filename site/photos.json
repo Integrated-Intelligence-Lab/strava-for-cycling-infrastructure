@@ -1,9 +1,8 @@
 {
- "_about": "One aerial photo per street, edited by hand. 'street' is the number in streets.json, 'center' is in Lambert 72. Separated means separated from motor traffic, so paint never counts. Brussels Mobility decides which streets are in the list. OpenStreetMap (September 2024) and the photo are only a check. Group 'beside': a separated path of Brussels Mobility runs within 10 m along more than half of the street; the build checks this. Group 'doubt': OpenStreetMap shows more than half as a path or as closed to cars, or the photo shows a path. All others are 'clear'. 'sources' tells for each source whether the busy line is separated from motor traffic: 'yes', 'partly' or 'no'. For streets with 'confirmed', the authors confirmed that cyclists are not separated from traffic there. Run scripts/fetch_aerial_photos.py after changing a location.",
+ "_about": "One aerial photo per street, edited by hand. 'street' is the number in streets.json, 'center' is in Lambert 72. Separated means separated from motor traffic, so paint never counts. Brussels Mobility decides which streets are in the list. OpenStreetMap (September 2024) and the photo are only a check. Streets with 'shown_as' in streets.json need 'sources' and a 'caption' that gives the reason. The build checks that a street is shown as 'beside' when a separated path of Brussels Mobility runs within 10 m along more than half of it, and as 'doubt' when it is a flagged place in scripts/matching/corrections.json. 'sources' tells for each source whether the busy line is separated from motor traffic: 'yes', 'partly' or 'no'. For streets with 'confirmed', the authors confirmed that cyclists are not separated from traffic there. Run scripts/fetch_aerial_photos.py after changing a location.",
  "photos": [
   {
    "street": 8,
-   "group": "clear",
    "center": [
     147356,
     170884
@@ -13,7 +12,6 @@
   },
   {
    "street": 47,
-   "group": "clear",
    "center": [
     149730,
     170659
@@ -24,7 +22,6 @@
   },
   {
    "street": 76,
-   "group": "clear",
    "center": [
     149952,
     170408
@@ -34,7 +31,6 @@
   },
   {
    "street": 42,
-   "group": "clear",
    "center": [
     148313,
     171213
@@ -44,13 +40,12 @@
   },
   {
    "street": 67,
-   "group": "beside",
    "center": [
     147901,
     171219
    ],
    "half_height_m": 60,
-   "caption": "Most Strava riders use the path along the canal, but many ride on the road. GPS may have placed some of them there by mistake.",
+   "caption": "A separated path runs right beside this road. Most Strava riders use it, but many are still recorded on the road. GPS may have placed some of them there by mistake.",
    "sources": {
     "mobility": {
      "separated": "no",
@@ -63,12 +58,15 @@
     "osm": {
      "separated": "yes",
      "text": "Closed to motor traffic since July 2024, and mapped as a cycle path since March 2026."
+    },
+    "street": {
+     "separated": "no",
+     "text": "Parked cars stand between the path along the canal and the road (2024)."
     }
    }
   },
   {
    "street": 201,
-   "group": "clear",
    "center": [
     148496,
     171984
@@ -78,7 +76,6 @@
   },
   {
    "street": 54,
-   "group": "clear",
    "center": [
     150599,
     168968
@@ -88,7 +85,6 @@
   },
   {
    "street": 94,
-   "group": "clear",
    "center": [
     152307,
     168667
@@ -98,7 +94,6 @@
   },
   {
    "street": 14,
-   "group": "clear",
    "center": [
     152737,
     169670
@@ -108,7 +103,6 @@
   },
   {
    "street": 108,
-   "group": "clear",
    "center": [
     149435,
     174031
@@ -118,13 +112,12 @@
   },
   {
    "street": 3,
-   "group": "doubt",
    "center": [
     145121,
     167099
    ],
    "half_height_m": 60,
-   "caption": "Part of this line may already be away from motor traffic.",
+   "caption": "The southern part seems to be a path without cars already.",
    "sources": {
     "mobility": {
      "separated": "no",
@@ -137,12 +130,15 @@
     "osm": {
      "separated": "no",
      "text": "The southern part has been mapped as a service road since April 2023, and as a cycle path before that."
+    },
+    "street": {
+     "separated": "partly",
+     "text": "A road with trucks in the north, and a path between concrete blocks and a guard rail in the south (2024)."
     }
    }
   },
   {
    "street": 39,
-   "group": "clear",
    "center": [
     152498,
     169726
@@ -153,7 +149,6 @@
   },
   {
    "street": 52,
-   "group": "clear",
    "center": [
     152974,
     169567
@@ -162,18 +157,7 @@
    "caption": "A side road of the avenue, shared with cars."
   },
   {
-   "street": 202,
-   "group": "clear",
-   "center": [
-    153598,
-    164594
-   ],
-   "half_height_m": 60,
-   "caption": "A one-way lane beside the main road, shared with cars."
-  },
-  {
    "street": 29,
-   "group": "clear",
    "center": [
     152844,
     164991
@@ -184,7 +168,6 @@
   },
   {
    "street": 87,
-   "group": "clear",
    "center": [
     152492,
     168917
@@ -194,7 +177,6 @@
   },
   {
    "street": 77,
-   "group": "clear",
    "center": [
     152682,
     169450
@@ -204,7 +186,6 @@
   },
   {
    "street": 83,
-   "group": "clear",
    "center": [
     152974,
     169619
@@ -214,7 +195,6 @@
   },
   {
    "street": 86,
-   "group": "clear",
    "center": [
     152515,
     169038
@@ -224,7 +204,6 @@
   },
   {
    "street": 91,
-   "group": "clear",
    "center": [
     152626,
     170313
@@ -234,7 +213,6 @@
   },
   {
    "street": 88,
-   "group": "clear",
    "center": [
     144391,
     169359
@@ -244,7 +222,6 @@
   },
   {
    "street": 101,
-   "group": "clear",
    "center": [
     142927,
     169109
@@ -254,13 +231,12 @@
   },
   {
    "street": 203,
-   "group": "doubt",
    "center": [
     146267,
     169007
    ],
    "half_height_m": 60,
-   "caption": "If this street is closed to cars, cyclists are already separated from motor traffic here.",
+   "caption": "Concrete blocks close this street to cars, so it may already be separated.",
    "sources": {
     "mobility": {
      "separated": "no",
@@ -273,12 +249,15 @@
     "osm": {
      "separated": "yes",
      "text": "Closed to motor traffic, open to cyclists."
+    },
+    "street": {
+     "separated": "yes",
+     "text": "Concrete blocks close the road to cars (2024)."
     }
    }
   },
   {
    "street": 73,
-   "group": "clear",
    "center": [
     150320,
     166219
@@ -288,7 +267,6 @@
   },
   {
    "street": 41,
-   "group": "clear",
    "center": [
     150104,
     166715
@@ -298,7 +276,6 @@
   },
   {
    "street": 106,
-   "group": "clear",
    "center": [
     150415,
     165144
@@ -308,7 +285,6 @@
   },
   {
    "street": 89,
-   "group": "clear",
    "center": [
     150166,
     167655
@@ -318,13 +294,12 @@
   },
   {
    "street": 123,
-   "group": "beside",
    "center": [
     152522,
     165032
    ],
    "half_height_m": 60,
-   "caption": "Nearly all Strava riders are on the road, which has a painted lane. Few use the path right beside it.",
+   "caption": "A separated path runs right beside this road, but nearly all Strava riders are on the road itself.",
    "sources": {
     "mobility": {
      "separated": "no",
@@ -342,7 +317,6 @@
   },
   {
    "street": 149,
-   "group": "clear",
    "center": [
     150555,
     167549
@@ -352,13 +326,12 @@
   },
   {
    "street": 79,
-   "group": "doubt",
    "center": [
     155286,
     171380
    ],
    "half_height_m": 45,
-   "caption": "This may be a separated path that is missing from the data of Brussels Mobility.",
+   "caption": "This may already be a separated path that Brussels Mobility does not list.",
    "sources": {
     "mobility": {
      "separated": "no",
@@ -373,6 +346,15 @@
      "text": "Most of it has been mapped as a cycle path since June 2024."
     }
    }
+  },
+  {
+   "street": 202,
+   "center": [
+    153598,
+    164594
+   ],
+   "half_height_m": 60,
+   "caption": "A one-way lane beside the main road, shared with cars."
   }
  ]
 }

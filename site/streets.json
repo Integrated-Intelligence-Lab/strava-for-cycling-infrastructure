@@ -1,5 +1,5 @@
 {
- "_about": "Names and types of the streets, edited by hand. 'id' is the number in the published paper; streets that were not in the paper start at 201. 'point' lies halfway along the street (Lambert 72). The build uses it, with the length, to find the street again when the analysis changes.",
+ "_about": "Names and types of the streets, edited by hand. 'id' is the number in the published paper; streets that were not in the paper start at 201. 'point' lies halfway along the street (Lambert 72). The build uses it, with the length, to find the street again when the analysis changes. Streets with 'shown_as' have a category of their own, 'beside' (a separated path runs beside them) or 'doubt' (they may already be separated), and do not count in the totals of their 'type'.",
  "streets": [
   {
    "id": 3,
@@ -11,7 +11,8 @@
    "point": [
     145261,
     167534
-   ]
+   ],
+   "shown_as": "doubt"
   },
   {
    "id": 8,
@@ -131,7 +132,8 @@
    "point": [
     147930,
     171257
-   ]
+   ],
+   "shown_as": "beside"
   },
   {
    "id": 73,
@@ -179,7 +181,8 @@
    "point": [
     155286,
     171380
-   ]
+   ],
+   "shown_as": "doubt"
   },
   {
    "id": 83,
@@ -311,7 +314,8 @@
    "point": [
     152522,
     165033
-   ]
+   ],
+   "shown_as": "beside"
   },
   {
    "id": 149,
@@ -338,18 +342,6 @@
    ]
   },
   {
-   "id": 202,
-   "name_fr": "Avenue de la Foresterie",
-   "name_nl": "Vorsterielaan",
-   "section": "",
-   "type": "independent",
-   "length_m": 367,
-   "point": [
-    153598,
-    164594
-   ]
-  },
-  {
    "id": 203,
    "name_fr": "Rue Pierre Marchant",
    "name_nl": "Pierre Marchantstraat",
@@ -359,6 +351,19 @@
    "point": [
     146387,
     169013
+   ],
+   "shown_as": "doubt"
+  },
+  {
+   "id": 202,
+   "name_fr": "Avenue de la Foresterie",
+   "name_nl": "Vorsterielaan",
+   "section": "",
+   "type": "independent",
+   "length_m": 367,
+   "point": [
+    153598,
+    164594
    ]
   }
  ]

@@ -1,0 +1,621 @@
+{
+ "_about": "Street-level photos from Panoramax (CC BY-SA 4.0), chosen by hand. 'place' is a number in streets.json or an id in scripts/matching/corrections.json, 'heading' the compass direction of the view (null for an ordinary photo), 'point' is in Lambert 72. Photos from 2024 were preferred, because the results are about 2024. Run scripts/fetch_street_views.py after a change.",
+ "views": [
+  {
+   "place": 8,
+   "id": "905f4c14-846d-41fd-ac64-654bb74707a9",
+   "heading": 48,
+   "point": [
+    147395,
+    170918
+   ],
+   "date": "2026-09-19",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 8,
+   "id": "f3e407a1-929e-4781-a870-9e88b34cd1a9",
+   "heading": 48,
+   "point": [
+    147464,
+    170981
+   ],
+   "date": "2026-09-19",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 47,
+   "id": "f7ae30b6-5cfd-445c-b474-60636f65aa03",
+   "heading": 288,
+   "point": [
+    149910,
+    170604
+   ],
+   "date": "2026-09-26",
+   "by": "Thierry1030"
+  },
+  {
+   "place": 47,
+   "id": "19056d88-e627-4c54-b012-900abee3aa0d",
+   "heading": 288,
+   "point": [
+    149770,
+    170650
+   ],
+   "date": "2026-09-26",
+   "by": "Thierry1030"
+  },
+  {
+   "place": 76,
+   "id": "4d1481e8-2c11-45e5-9c1c-ffe7a492106a",
+   "heading": 18,
+   "point": [
+    149926,
+    170320
+   ],
+   "date": "2026-09-23",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 76,
+   "id": "6b2e4a73-7723-458a-876f-a6cb4c298fa3",
+   "heading": 18,
+   "point": [
+    149953,
+    170407
+   ],
+   "date": "2026-09-23",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 42,
+   "id": "73cec44b-9ced-4b24-8fd2-92c9f78c5e00",
+   "heading": 120,
+   "point": [
+    148125,
+    171381
+   ],
+   "date": "2024-04-24",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 42,
+   "id": "1eb5bf16-3725-4418-92c1-ebb672d3546c",
+   "heading": 139,
+   "point": [
+    148316,
+    171212
+   ],
+   "date": "2024-04-17",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 67,
+   "id": "d255c699-2684-44a0-93b2-bd417785aaf1",
+   "heading": 211,
+   "point": [
+    148005,
+    171371
+   ],
+   "date": "2024-03-29",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 67,
+   "id": "9c51d48c-6afd-42b4-8fa6-01a19183e271",
+   "heading": 211,
+   "point": [
+    147934,
+    171253
+   ],
+   "date": "2024-03-29",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 201,
+   "id": "343cbd68-a3c3-4db6-a43b-9b027abb9fcc",
+   "heading": 123,
+   "point": [
+    148375,
+    172034
+   ],
+   "date": "2024-04-05",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 201,
+   "id": "7a7de786-2ad6-45d7-aeeb-3bda14846a7f",
+   "heading": 107,
+   "point": [
+    148518,
+    171974
+   ],
+   "date": "2024-04-05",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 54,
+   "id": "4272e002-3278-4b55-add1-1507e59e0d67",
+   "heading": 142,
+   "point": [
+    150501,
+    169100
+   ],
+   "date": "2024-03-21",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 54,
+   "id": "14389bf1-fa80-483b-b194-f848f01b85a4",
+   "heading": 142,
+   "point": [
+    150839,
+    168672
+   ],
+   "date": "2024-03-21",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 94,
+   "id": "719eaf09-56ae-47eb-9aa4-ff0940829313",
+   "heading": 43,
+   "point": [
+    152308,
+    168662
+   ],
+   "date": "2024-07-11",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 94,
+   "id": "60a3a207-1371-44a9-9afa-e47194313107",
+   "heading": 39,
+   "point": [
+    152390,
+    168755
+   ],
+   "date": "2024-07-11",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 108,
+   "id": "11c82c5c-d93c-4600-b348-e7e6445e6d40",
+   "heading": 298,
+   "point": [
+    149284,
+    174110
+   ],
+   "date": "2025-04-03",
+   "by": "Mizuna"
+  },
+  {
+   "place": 108,
+   "id": "cb6caae5-a3be-40bd-bd73-451f87162ae7",
+   "heading": 304,
+   "point": [
+    149224,
+    174170
+   ],
+   "date": "2025-04-03",
+   "by": "Mizuna"
+  },
+  {
+   "place": 3,
+   "id": "a8a2418b-980e-47a5-ad1e-dbef81b07a04",
+   "heading": 216,
+   "point": [
+    145543,
+    168101
+   ],
+   "date": "2024-06-20",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 3,
+   "id": "cb1060fd-e6c9-41b0-ae92-197e03f4b84b",
+   "heading": 199,
+   "point": [
+    145341,
+    167781
+   ],
+   "date": "2024-06-20",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 3,
+   "id": "50ed2411-397a-49fe-897c-13246fd4118f",
+   "heading": 201,
+   "point": [
+    145207,
+    167392
+   ],
+   "date": "2024-04-07",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 3,
+   "id": "89e6f994-6fbe-40b3-98f6-179fb71e1226",
+   "heading": 192,
+   "point": [
+    145137,
+    167175
+   ],
+   "date": "2024-04-07",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 39,
+   "id": "c8e1f474-8d85-4f86-952c-345dfe5b29ba",
+   "heading": 109,
+   "point": [
+    152490,
+    169722
+   ],
+   "date": "2024-05-23",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 39,
+   "id": "542e2a3c-0205-4b13-a2a2-6e78a06e45f0",
+   "heading": 109,
+   "point": [
+    152562,
+    169701
+   ],
+   "date": "2024-05-23",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 29,
+   "id": "77aa2ae8-3abe-46dc-af05-384f693d572b",
+   "heading": 236,
+   "point": [
+    153474,
+    165268
+   ],
+   "date": "2024-07-17",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 29,
+   "id": "b7b3ea83-5304-4474-997e-b7c5e8348936",
+   "heading": 269,
+   "point": [
+    152861,
+    164988
+   ],
+   "date": "2024-07-17",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 87,
+   "id": "b876827d-392f-47e4-a0bc-8b10c01ee418",
+   "heading": 25,
+   "point": [
+    152521,
+    168972
+   ],
+   "date": "2024-07-11",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 87,
+   "id": "16cc29f4-ad80-49f6-accf-5f4a58fb4094",
+   "heading": 19,
+   "point": [
+    152558,
+    169070
+   ],
+   "date": "2024-07-11",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 77,
+   "id": "28a5325c-0cf7-4427-a240-aad50c748c32",
+   "heading": null,
+   "point": [
+    152679,
+    169439
+   ],
+   "date": "2025-07-20",
+   "by": "bxl-forever"
+  },
+  {
+   "place": 77,
+   "id": "84dc59f9-3aaa-48c9-ab32-a9c637743051",
+   "heading": null,
+   "point": [
+    152717,
+    169553
+   ],
+   "date": "2025-07-20",
+   "by": "bxl-forever"
+  },
+  {
+   "place": 86,
+   "id": "ee5ef865-c9d6-442a-a83e-745de211caab",
+   "heading": 198,
+   "point": [
+    152630,
+    169398
+   ],
+   "date": "2024-05-23",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 86,
+   "id": "0d4884f1-51b8-4765-9799-b546cee7040d",
+   "heading": 231,
+   "point": [
+    152232,
+    168638
+   ],
+   "date": "2024-05-23",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 91,
+   "id": "6873ea21-3cac-4aaf-bea8-416ac398e555",
+   "heading": 339,
+   "point": [
+    152645,
+    170270
+   ],
+   "date": "2024-08-15",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 91,
+   "id": "107852dd-db53-43ed-a9a5-985b9d5b5582",
+   "heading": 340,
+   "point": [
+    152559,
+    170496
+   ],
+   "date": "2024-08-15",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 88,
+   "id": "c0ff505f-248b-4ba8-81c5-d1d4ccea9e35",
+   "heading": 283,
+   "point": [
+    144112,
+    169385
+   ],
+   "date": "2026-09-19",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 101,
+   "id": "c8f484d1-9d97-4969-8885-0cecb0d699c5",
+   "heading": 53,
+   "point": [
+    142343,
+    168964
+   ],
+   "date": "2024-03-14",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 101,
+   "id": "393ed2aa-82d5-479f-8203-bf300ed564c2",
+   "heading": 83,
+   "point": [
+    142864,
+    169101
+   ],
+   "date": "2024-03-14",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 203,
+   "id": "342bf3a5-2da6-4544-a93c-78ed1af1e264",
+   "heading": 248,
+   "point": [
+    146542,
+    169083
+   ],
+   "date": "2024-04-07",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 203,
+   "id": "3665706e-05a1-431a-ae4a-9b0d55d08686",
+   "heading": 246,
+   "point": [
+    146390,
+    169014
+   ],
+   "date": "2024-04-07",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 203,
+   "id": "9057c41f-c617-4583-ba75-1ae4450de421",
+   "heading": 259,
+   "point": [
+    146327,
+    168990
+   ],
+   "date": "2024-04-07",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 203,
+   "id": "85a91e69-4430-4015-a6b6-e3adbda7da03",
+   "heading": 306,
+   "point": [
+    146178,
+    169073
+   ],
+   "date": "2024-03-29",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 41,
+   "id": "47f85ef8-cc3e-4845-858f-6f39d43fe5cf",
+   "heading": 197,
+   "point": [
+    150082,
+    166992
+   ],
+   "date": "2026-07-15",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 41,
+   "id": "6a03f5f0-1a51-4ab0-986a-d2660e863bc1",
+   "heading": 169,
+   "point": [
+    150092,
+    166754
+   ],
+   "date": "2024-05-17",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 106,
+   "id": "a1949f2e-85e7-4fae-a8d2-76c5b5dd6192",
+   "heading": 199,
+   "point": [
+    150477,
+    165268
+   ],
+   "date": "2026-03-05",
+   "by": "Mizuna"
+  },
+  {
+   "place": 106,
+   "id": "e4b1770d-49e9-475e-b6d6-994c2fcb2352",
+   "heading": 211,
+   "point": [
+    150380,
+    165078
+   ],
+   "date": "2024-04-01",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 89,
+   "id": "e86c1c18-3361-4bd6-a04d-a212a3138c2e",
+   "heading": 335,
+   "point": [
+    150203,
+    167516
+   ],
+   "date": "2024-05-17",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 89,
+   "id": "12ebd859-8c3f-448c-90fa-ac00d3910489",
+   "heading": 347,
+   "point": [
+    150144,
+    167758
+   ],
+   "date": "2024-06-13",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 149,
+   "id": "38b30cb2-cf5d-4313-a050-3447e356f2c1",
+   "heading": 15,
+   "point": [
+    150553,
+    167490
+   ],
+   "date": "2023-12-30",
+   "by": "tykayn"
+  },
+  {
+   "place": 149,
+   "id": "6237bc30-06a2-4059-b95a-62dfd8071334",
+   "heading": 351,
+   "point": [
+    150555,
+    167556
+   ],
+   "date": "2023-12-30",
+   "by": "tykayn"
+  },
+  {
+   "place": "e411",
+   "id": "14ebeb27-2745-4014-939e-84c1443fb5a3",
+   "heading": 300,
+   "point": [
+    155328,
+    166636
+   ],
+   "date": "2024-04-06",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": "e411",
+   "id": "f067c3fd-1cf3-4d86-b596-edcab85e2dfc",
+   "heading": 283,
+   "point": [
+    155423,
+    166602
+   ],
+   "date": "2024-04-06",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": "e411",
+   "id": "473cfd5c-a52a-45da-b12a-30ffa5f6c732",
+   "heading": 350,
+   "point": [
+    155462,
+    166542
+   ],
+   "date": "2024-04-06",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": 83,
+   "id": "7bdfe279-0441-4834-aefb-158a8febc9d4",
+   "heading": null,
+   "point": [
+    152821,
+    169663
+   ],
+   "date": "2025-07-20",
+   "by": "bxl-forever"
+  },
+  {
+   "place": 88,
+   "id": "20dfa626-f74a-4cf1-b466-94a87d5f167b",
+   "heading": 253,
+   "point": [
+    144629,
+    169428
+   ],
+   "date": "2026-09-19",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": "biestebroeck",
+   "id": "09d617c2-b9d2-4fc6-b149-7a4f190c7cce",
+   "heading": 215,
+   "point": [
+    146025,
+    168906
+   ],
+   "date": "2024-03-29",
+   "by": "RaphaelPasloin"
+  },
+  {
+   "place": "biestebroeck",
+   "id": "c8496b42-8cdf-4831-a2dc-68d443b24938",
+   "heading": 215,
+   "point": [
+    146065,
+    168961
+   ],
+   "date": "2026-09-15",
+   "by": "RaphaelPasloin"
+  }
+ ]
+}
