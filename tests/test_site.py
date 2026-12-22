@@ -73,3 +73,23 @@ def test_incomplete_results_stop_the_build(results: dict, fault: str) -> None:
         results["photos"][0]["busy"] = []
     with pytest.raises(ValueError):
         export_site_data.check_results(results, region, origin)
+
+
+def test_share_of_trips_on_the_road() -> None:
+    """Trips are averaged over the length and compared with the path."""
+    road = shapely.LineString([(0, 0), (300, 0)])
+    segments = gpd.GeoDataFrame(
+        {"strava_trips": [100, 400, 700, 9999]},
+        geometry=[
+            shapely.LineString([(0, 0), (200, 0)]),
+            shapely.LineString([(200, 0), (300, 0)]),
+            shapely.LineString([(0, 6), (300, 6)]),
+            shapely.LineString([(0, 50), (300, 50)]),
+        ],
+        crs=config.LAMBERT_72,
+    )
+    paths = gpd.GeoDataFrame(
+        geometry=[shapely.LineString([(0, 5), (300, 5)])], crs=config.LAMBERT_72
+    )
+    # On the road (2 * 100 + 400) / 3 = 200, on the path 700.
+    assert export_site_data.road_share_pct(road, segments, paths) == 22

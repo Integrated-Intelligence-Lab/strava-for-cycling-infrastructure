@@ -1,5 +1,5 @@
 {
- "_about": "One aerial photo per street, edited by hand. 'street' is the number in streets.json, 'center' is in Lambert 72. Separated means separated from motor traffic, so paint never counts. Brussels Mobility decides which streets are in the list. OpenStreetMap (September 2024) and the photo are only a check. A street is in doubt when a separated path of Brussels Mobility lies within 20 m along more than half of it, when OpenStreetMap shows more than half as a path, as closed to cars or with a separate path beside it, or when the photo shows a path. 'sources' tells what each source says: 'road' is not separated, 'path' is. Streets with 'confirmed' are clear despite this rule, because the authors confirmed that cyclists are not separated from traffic there. Run scripts/fetch_aerial_photos.py after changing a location.",
+ "_about": "One aerial photo per street, edited by hand. 'street' is the number in streets.json, 'center' is in Lambert 72. Separated means separated from motor traffic, so paint never counts. Brussels Mobility decides which streets are in the list. OpenStreetMap (September 2024) and the photo are only a check. Group 'beside': a separated path of Brussels Mobility runs within 10 m along more than half of the street; the build checks this. Group 'doubt': OpenStreetMap shows more than half as a path or as closed to cars, or the photo shows a path. All others are 'clear'. 'sources' tells for each source whether the busy line is separated from motor traffic: 'yes', 'partly' or 'no'. For streets with 'confirmed', the authors confirmed that cyclists are not separated from traffic there. Run scripts/fetch_aerial_photos.py after changing a location.",
  "photos": [
   {
    "street": 8,
@@ -44,28 +44,25 @@
   },
   {
    "street": 67,
-   "group": "doubt",
+   "group": "beside",
    "center": [
     147901,
     171219
    ],
    "half_height_m": 60,
-   "caption": "Some riders whom Strava places on the road may have used the path along the canal.",
+   "caption": "Most Strava riders use the path along the canal, but many ride on the road. GPS may have placed some of them there by mistake.",
    "sources": {
     "mobility": {
-     "says": "road",
-     "title": "Not separated",
+     "separated": "no",
      "text": "A separated path for cyclists and pedestrians runs along the canal, about 5 metres away."
     },
     "photo": {
-     "says": "road",
-     "title": "Not separated",
+     "separated": "no",
      "text": "The busy line is the road behind the parked cars."
     },
     "osm": {
-     "says": "path",
-     "title": "Closed to motor traffic",
-     "text": "Since July 2024. Mapped as a cycle path since March 2026."
+     "separated": "yes",
+     "text": "Closed to motor traffic since July 2024, and mapped as a cycle path since March 2026."
     }
    }
   },
@@ -130,18 +127,15 @@
    "caption": "Part of this line may already be away from motor traffic.",
    "sources": {
     "mobility": {
-     "says": "road",
-     "title": "Not separated",
+     "separated": "no",
      "text": "No path on this bank of the canal."
     },
     "photo": {
-     "says": "path",
-     "title": "Partly separated",
+     "separated": "partly",
      "text": "The northern part is a quay with trucks. The southern part looks like a path away from cars."
     },
     "osm": {
-     "says": "road",
-     "title": "Not separated",
+     "separated": "no",
      "text": "The southern part has been mapped as a service road since April 2023, and as a cycle path before that."
     }
    }
@@ -269,19 +263,16 @@
    "caption": "If this street is closed to cars, cyclists are already separated from motor traffic here.",
    "sources": {
     "mobility": {
-     "says": "road",
-     "title": "Not separated",
+     "separated": "no",
      "text": "No path along this street. One crosses it."
     },
     "photo": {
-     "says": "path",
-     "title": "Partly closed to cars",
-     "text": "Blocks stand across part of the street."
+     "separated": "partly",
+     "text": "Blocks close part of the street to cars."
     },
     "osm": {
-     "says": "path",
-     "title": "Closed to motor traffic",
-     "text": "Open to cyclists."
+     "separated": "yes",
+     "text": "Closed to motor traffic, open to cyclists."
     }
    }
   },
@@ -327,27 +318,24 @@
   },
   {
    "street": 123,
-   "group": "doubt",
+   "group": "beside",
    "center": [
     152522,
     165032
    ],
    "half_height_m": 60,
-   "caption": "Some riders whom Strava places on the road may have used one of the paths beside it.",
+   "caption": "Nearly all Strava riders are on the road, which has a painted lane. Few use the path right beside it.",
    "sources": {
     "mobility": {
-     "says": "road",
-     "title": "Not separated",
+     "separated": "no",
      "text": "A painted lane on the road itself. Separated paths run on both sides, the nearest about 6 metres away."
     },
     "photo": {
-     "says": "road",
-     "title": "Not separated",
+     "separated": "no",
      "text": "The busy line is the road itself."
     },
     "osm": {
-     "says": "road",
-     "title": "Not separated",
+     "separated": "no",
      "text": "A main road with a cycle lane."
     }
    }
@@ -373,19 +361,16 @@
    "caption": "This may be a separated path that is missing from the data of Brussels Mobility.",
    "sources": {
     "mobility": {
-     "says": "road",
-     "title": "Not separated",
+     "separated": "no",
      "text": "No separated path along this line."
     },
     "photo": {
-     "says": "path",
-     "title": "Looks separated",
-     "text": "The line runs beside the road, behind a narrow strip of green."
+     "separated": "yes",
+     "text": "The line seems to run beside the road, behind a narrow strip of green."
     },
     "osm": {
-     "says": "path",
-     "title": "Cycle path",
-     "text": "Most of it, since June 2024."
+     "separated": "yes",
+     "text": "Most of it has been mapped as a cycle path since June 2024."
     }
    }
   }

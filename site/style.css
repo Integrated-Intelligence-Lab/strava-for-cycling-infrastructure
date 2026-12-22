@@ -567,6 +567,12 @@ button:hover {
   height: 5px;
   background: #ff7a1a;
 }
+.photo-key .other {
+  height: 6px;
+  border-radius: 0;
+  background: radial-gradient(circle, #ff7a1a 2.6px, transparent 3px) 0 0 / 7px
+    6px;
+}
 .photo-key .path {
   height: 9px;
   background: #19c3ff;
@@ -644,6 +650,15 @@ figure {
   stroke: #1b2a4a99;
   stroke-width: 15px;
 }
+.photo .other {
+  stroke: #ff7a1a;
+  stroke-width: 8px;
+  stroke-dasharray: 0 15px;
+}
+.photo .other.edge {
+  stroke: #1b2a4acc;
+  stroke-width: 13px;
+}
 .no-lines .photo svg {
   visibility: hidden;
 }
@@ -674,11 +689,19 @@ figcaption .small {
 figcaption .small:empty {
   display: none;
 }
+/* No line colours here: orange and blue only belong to the photos. */
 .sources {
-  margin: 14px 0 4px;
+  margin: 16px 0 4px;
+}
+.sources h4 {
+  margin: 0 0 8px;
+  font: 600 18px/1.2 var(--sign);
+}
+.sources dl {
+  margin: 0;
   border-top: 1.5px solid var(--line);
 }
-.sources > div {
+.sources dl > div {
   display: grid;
   grid-template-columns: 9.5em 1fr;
   gap: 2px 14px;
@@ -688,7 +711,7 @@ figcaption .small:empty {
   line-height: 1.4;
 }
 .sources .decides {
-  background: var(--pale);
+  background: #f1f2f4;
 }
 .sources dt {
   font-weight: 600;
@@ -701,22 +724,24 @@ figcaption .small:empty {
 .sources dd {
   margin: 0;
 }
-.sources b {
-  display: block;
+.answer {
+  display: table;
+  min-width: 64px;
+  margin-bottom: 4px;
+  padding: 1px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  text-align: center;
 }
-.sources b::before {
-  content: '';
-  display: inline-block;
-  width: 20px;
-  height: 5px;
-  margin-right: 8px;
-  border-radius: 3px;
-  vertical-align: middle;
-  background: #ff7a1a;
+.answer.no {
+  background: #fff;
 }
-.sources b.path::before {
-  height: 9px;
-  background: #19c3ff;
+.answer.partly {
+  background: linear-gradient(#0000 50%, #1b2a4a38 50%), #fff;
+}
+.answer.yes {
+  background: var(--ink);
+  color: #fff;
 }
 figcaption button {
   min-height: 44px;
@@ -902,8 +927,11 @@ footer .credits {
   .photo-key {
     gap: 0 16px;
   }
-  .sources > div {
+  .sources dl > div {
     grid-template-columns: 8.6em 1fr;
+  }
+  .photo-key .origin {
+    display: none;
   }
   .photo-group {
     scroll-margin-top: calc(var(--bar) + 120px);

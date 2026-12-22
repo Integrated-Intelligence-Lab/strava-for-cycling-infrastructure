@@ -9,7 +9,8 @@ Writes two files, which git ignores:
 
 Both hold results derived from Strava Metro and may only be published after
 Strava has reviewed them. They contain one yearly figure per street and
-monthly indices per counter, but no segments and no daily Strava values.
+monthly indices per counter, but no trips per segment and no daily Strava
+values. The aerial photos show where some segments run.
 """
 
 import argparse
@@ -39,8 +40,18 @@ DATA_FILE = SITE_DIR / "data.json"
 PAGE_FILE = SITE_DIR / "brussels-cycling.html"
 
 STREET_TYPES = ("missing", "independent")
-PHOTO_GROUPS = ("clear", "doubt")
+PHOTO_GROUPS = ("clear", "beside", "doubt")
+# A separated path runs beside a street when it is this close over more than
+# this share of the street.
+PATH_BESIDE_M = 10
+MIN_BESIDE_SHARE = 0.5
+# A segment lies on a path when it stays this close to it.
+ON_PATH_M = 3
 PHOTO_SOURCES = {"mobility", "photo", "osm"}
+SOURCE_ANSWERS = {"yes", "partly", "no"}
+# Other Strava lines are drawn when they have at least this share of the trips
+# of the busy line.
+MIN_OTHER_TRIPS_SHARE = 0.05
 # A street with a separated path this close, over more than this share of its
 # length, is not a clear case, unless the authors confirmed it.
 PATH_NEARBY_M = 20
@@ -176,6 +187,52 @@ def build_streets(
     return sorted(streets, key=lambda street: -street["est"])
 
 
+def other_strava_lines(
+    stroke: pd.Series, segments: gpd.GeoDataFrame
+) -> gpd.GeoSeries:
+    """Finds the Strava segments that are not part of a street.
+
+    Args:
+        stroke: One of the selected strokes.
+        segments: All segments with their yearly trips.
+
+    Returns:
+        The other segments that carry a fair number of trips.
+    """
+    min_trips = MIN_OTHER_TRIPS_SHARE * stroke["median_total_strava_trips"]
+    is_own = segments.within(stroke.geometry.buffer(1))
+    is_used = segments["strava_trips"] >= min_trips
+    return segments.geometry[is_used & ~is_own]
+
+
+def road_share_pct(
+    line: shapely.LineString,
+    segments: gpd.GeoDataFrame,
+    paths: gpd.GeoDataFrame,
+) -> int:
+    """Compares the trips on a street with those on the path beside it.
+
+    Args:
+        line: The street.
+        segments: All segments with their yearly trips.
+        paths: The separated paths.
+
+    Returns:
+        The share of the trips that is on the street, in percent.
+    """
+    zone = line.buffer(PATH_BESIDE_M + ON_PATH_M)
+    nearby = segments[segments.within(zone)]
+    is_own = nearby.within(line.buffer(1))
+    path_zone = paths[paths.intersects(zone)].unary_union.buffer(ON_PATH_M)
+    is_on_path = nearby.within(path_zone) & ~is_own
+    # Weighted by length, because a street has many short segments.
+    on_street, on_path = (
+        np.average(part["strava_trips"], weights=part.length)
+        for part in (nearby[is_own], nearby[is_on_path])
+    )
+    return round(100 * on_street / (on_street + on_path))
+
+
 def build_photos(
     selected: gpd.GeoDataFrame, paths: gpd.GeoDataFrame
 ) -> list[dict]:
@@ -189,13 +246,17 @@ def build_photos(
         One dictionary per photo, with lines in pixels.
 
     Raises:
-        ValueError: A street has no photo, is called a clear case although a
-            separated path runs along most of it, or is in doubt without
-            telling what each source says.
+        ValueError: A street has no photo, is in the wrong group, or lacks
+            what each source says.
     """
     photos = json.loads((SITE_DIR / "photos.json").read_text("utf-8"))["photos"]
     photos_by_street = {photo["street"]: photo for photo in photos}
-    near_path = paths.unary_union.buffer(PATH_NEARBY_M)
+    near_path = paths.unary_union.buffer(PATH_BESIDE_M)
+    segments = strokes.add_trips(
+        loading_datasets.load_strava_edges().rename(
+            columns={"edgeUID": "edge_uid"}
+        )
+    )
     results, problems = [], []
     for index, label in match_labels(selected).items():
         line, street_id = selected.geometry[index], label["id"]
@@ -204,25 +265,34 @@ def build_photos(
             problems.append(f"no photo of street {street_id}")
             continue
         path_share = line.intersection(near_path).length / line.length
-        needs_doubt = path_share > MAX_CLEAR_PATH_SHARE
-        if (
-            photo["group"] == "clear"
-            and needs_doubt
-            and not photo.get("confirmed")
-        ):
-            problems.append(f"street {street_id} has a separated path nearby")
+        is_beside = path_share > MIN_BESIDE_SHARE
+        if is_beside != (photo["group"] == "beside"):
+            problems.append(
+                f"street {street_id} has a separated path beside "
+                f"{path_share:.0%} of it, but is in '{photo['group']}'"
+            )
         sources = photo.get("sources", {})
-        if photo["group"] == "doubt" and sources.keys() != PHOTO_SOURCES:
+        if photo["group"] != "clear" and sources.keys() != PHOTO_SOURCES:
             problems.append(f"sources missing for street {street_id}")
+        if any(s["separated"] not in SOURCE_ANSWERS for s in sources.values()):
+            problems.append(f"unknown answer of a source, street {street_id}")
         busy = gpd.GeoSeries([line], crs=selected.crs)
+        others = busy.iloc[:0]
+        if photo["group"] != "clear":
+            others = other_strava_lines(selected.loc[index], segments)
+        road_share = None
+        if is_beside:
+            road_share = road_share_pct(line, segments, paths)
         results.append(
             {
                 "street": street_id,
                 "group": photo["group"],
                 "caption": photo["caption"],
                 "sources": sources,
+                "road_pct": road_share,
                 "width_m": aerial_photos.photo_width_m(photo),
                 "busy": aerial_photos.lines_in_photo(photo, busy),
+                "others": aerial_photos.lines_in_photo(photo, others),
                 "paths": aerial_photos.lines_in_photo(photo, paths.geometry),
             }
         )

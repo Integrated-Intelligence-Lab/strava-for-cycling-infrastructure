@@ -1121,15 +1121,23 @@ const PHOTO_GROUPS = [
       'street does not change that.',
   },
   {
+    key: 'beside',
+    title: 'A separated path beside it, but people ride on the road',
+    text:
+      'Brussels Mobility lists a separated path within 10 metres of these ' +
+      'streets. Strava still records many riders on the road itself. Dotted ' +
+      'lines are the other places where Strava records riders.',
+  },
+  {
     key: 'doubt',
     title: 'Doubtful cases',
     text:
       'The data of Brussels Mobility decide which streets are in the list. ' +
-      'The photo and OpenStreetMap are only a check. Here they show ' +
-      'something else, or a separated path runs so close by that GPS may ' +
-      'have placed riders on the wrong line.',
+      'The photo and OpenStreetMap are only a check, and here at least one ' +
+      'of them suggests that cyclists are already away from motor traffic.',
   },
 ];
+const SOURCE_ANSWERS = {yes: 'Yes', partly: 'Partly', no: 'No'};
 const PHOTO_SOURCES = [
   {key: 'mobility', name: 'Brussels Mobility', role: 'decides'},
   {key: 'photo', name: 'Aerial photo', role: 'check'},
@@ -1150,13 +1158,19 @@ function photoLinesHtml(lines, className) {
 function sourcesHtml(sources) {
   if (!sources.mobility) return '';
   const rows = PHOTO_SOURCES.map(({key, name, role}) => {
-    const {says, title, text} = sources[key];
+    const {separated, text} = sources[key];
     return `<div class="${role}">
       <dt>${name}<span>${role}</span></dt>
-      <dd><b class="${says}">${escapeHtml(title)}</b> ${escapeHtml(text)}</dd>
+      <dd>
+        <b class="answer ${separated}">${SOURCE_ANSWERS[separated]}</b>
+        ${escapeHtml(text)}
+      </dd>
     </div>`;
   });
-  return `<dl class="sources">${rows.join('')}</dl>`;
+  return `<div class="sources">
+    <h4>Is the busy line separated from motor traffic?</h4>
+    <dl>${rows.join('')}</dl>
+  </div>`;
 }
 
 /** Returns one photo with its lines and caption. */
@@ -1164,12 +1178,18 @@ function photoHtml(photo, files) {
   const street = streetsById.get(photo.street);
   const name = `${escapeHtml(street.fr)} / ${escapeHtml(street.nl)}`;
   const estimate = formatNumber(roundTo(street.est, 10));
+  const usage =
+    photo.road_pct === null
+      ? ''
+      : `<p><b>${photo.road_pct}% of the Strava trips here are on the road</b>,
+          and ${100 - photo.road_pct}% on the path beside it.</p>`;
   const barWidth = (100 * SCALE_BAR_M) / photo.width_m;
   return `<figure>
     <div class="photo">
       <img src="${files[photo.street]}" alt="Aerial photo of ${name}">
       <svg viewBox="0 0 ${PHOTO_SIZE_PX.join(' ')}" aria-hidden="true">
         ${photoLinesHtml(photo.paths, 'path')}
+        ${photoLinesHtml(photo.others, 'other')}
         ${photoLinesHtml(photo.busy, 'busy')}
       </svg>
       <span class="scale" style="width:${barWidth}%">${SCALE_BAR_M} m</span>
@@ -1178,6 +1198,7 @@ function photoHtml(photo, files) {
       <h3>${name}</h3>
       <p class="small">${escapeHtml(street.section)}</p>
       <p class="small">About ${estimate} cyclists per weekday</p>
+      ${usage}
       <p>${escapeHtml(photo.caption)}</p>${sourcesHtml(photo.sources)}
       <button data-street="${street.id}">Show on the map</button>
     </figcaption>
@@ -1275,6 +1296,7 @@ function fillNumbers() {
     results.photos.filter((photo) => photo.group === group).length;
   const values = {
     clearCount: countPhotos('clear'),
+    besideCount: countPhotos('beside'),
     doubtCount: countPhotos('doubt'),
     pathKm: meta.km_infra,
     allKm: Math.round(meta.km_missing + meta.km_independent),
