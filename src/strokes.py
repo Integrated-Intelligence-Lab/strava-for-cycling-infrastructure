@@ -1,12 +1,12 @@
 """Selects the busiest streets without a path and estimates their volume."""
 
+from collections.abc import Sequence
 import pathlib
 
 import geopandas as gpd
 import momepy
 import numpy as np
 import pandas as pd
-from sklearn import preprocessing
 
 from src import aux_utilities
 from src import config
@@ -18,25 +18,20 @@ MAX_ITERATIONS = 50
 MIN_ANGLE_DEG = 160
 
 
-def load_edges_without_path(
-    path: pathlib.Path = config.EDGES_WITHOUT_PATH_FILE,
-    year: int = config.STUDY_YEAR,
+def add_trips(
+    edges: gpd.GeoDataFrame, year: int = config.STUDY_YEAR
 ) -> gpd.GeoDataFrame:
-    """Loads the segments without a separated path and their yearly trips.
-
-    Args:
-        path: File with the segments, by default the current selection.
-        year: Year to count the trips in.
-
-    Returns:
-        One row per segment, with the weekday trips in `strava_trips`.
-    """
-    edges = gpd.read_parquet(path)
+    """Adds the weekday trips of a year to each segment, in `strava_trips`."""
     trips = pd.read_parquet(
         config.enhanced_strava_file(year), columns=["edge_uid", "strava_trips"]
     )
     yearly = trips.groupby("edge_uid")["strava_trips"].sum()
     return edges.assign(strava_trips=edges["edge_uid"].map(yearly).fillna(0.0))
+
+
+def load_edges_without_path() -> gpd.GeoDataFrame:
+    """Loads the segments without a separated path, with their trips."""
+    return add_trips(gpd.read_parquet(config.EDGES_WITHOUT_PATH_FILE))
 
 
 def _build_strokes(
@@ -99,6 +94,9 @@ def busiest_strokes(
 def daily_inputs(edge_uids: pd.Series) -> tuple[pd.DataFrame, np.ndarray]:
     """Builds the model inputs of a selection of segments.
 
+    The order and the scaling are the same as in the training data: first the
+    previous days from oldest to most recent, then the day itself.
+
     Args:
         edge_uids: Segments to build the inputs for.
 
@@ -108,9 +106,6 @@ def daily_inputs(edge_uids: pd.Series) -> tuple[pd.DataFrame, np.ndarray]:
     weather = list(config.WEATHER_FEATURES)
     calendar = list(config.CALENDAR_FEATURES)
     path = config.enhanced_strava_file(config.STUDY_YEAR)
-    scaler = preprocessing.StandardScaler().fit(
-        pd.read_parquet(path, columns=weather)
-    )
     days = pd.read_parquet(
         path,
         columns=[
@@ -127,44 +122,50 @@ def daily_inputs(edge_uids: pd.Series) -> tuple[pd.DataFrame, np.ndarray]:
     days = aux_utilities.add_lags(days, config.SEQUENCE_LENGTH)
     lags = [
         f"{config.STRAVA_FEATURE}_t-{lag}"
-        for lag in range(1, config.SEQUENCE_LENGTH + 1)
+        for lag in range(config.SEQUENCE_LENGTH, 0, -1)
     ]
     inputs = np.hstack(
         [
             days[[*lags, config.STRAVA_FEATURE, *calendar]],
-            scaler.transform(days[weather]),
+            aux_utilities.scale_weather(days),
         ]
     ).astype(np.float32)
     return days, inputs
 
 
 def predict_daily_volumes(
-    members: pd.DataFrame, model: network.MultiHeadNetwork | None = None
+    members: pd.DataFrame,
+    model_files: Sequence[pathlib.Path] = (config.MODEL_FILE,),
 ) -> pd.DataFrame:
     """Estimates how many cyclists a counter on each stroke would register.
 
     Args:
         members: Segments with their `edge_uid` and `stroke_index`.
-        model: Trained network, by default the published one.
+        model_files: Trained networks to use, by default the published one.
 
     Returns:
-        The median over the segments of a stroke, in `predicted`, for each
-        `stroke_index` and `date`.
+        The median over the segments of a stroke, for each `stroke_index` and
+        `date`, with one column per network, named after its position.
     """
     days, inputs = daily_inputs(members["edge_uid"])
-    predicted = network.predict(
-        model or network.load_model(),
-        inputs,
-        days["counter_region_index"] + 1,
-        network.load_counter_ranges(),
-    )
+    ranges = network.load_counter_ranges()
+    predicted = {
+        position: network.predict(
+            network.load_model(path),
+            inputs,
+            days["counter_region_index"] + 1,
+            ranges,
+        )
+        for position, path in enumerate(model_files)
+    }
     stroke_of_edge = members.set_index("edge_uid")["stroke_index"]
     return (
-        days.assign(
-            predicted=predicted,
+        pd.DataFrame(predicted, index=days.index)
+        .assign(
+            date=days["date"],
             stroke_index=days["edge_uid"].map(stroke_of_edge),
         )
-        .groupby(["stroke_index", "date"], as_index=False)["predicted"]
+        .groupby(["stroke_index", "date"])
         .median()
     )
 

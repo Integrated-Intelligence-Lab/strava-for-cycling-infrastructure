@@ -27,10 +27,20 @@ WEATHER_FILE = DATA_DIR / "weather" / "weather_data_complete.csv"
 MERGED_FILE = DATA_DIR / "total_merged_dataset.csv"
 MERGED_PER_COUNTER_FILE = DATA_DIR / "merged_datasets_per_counter.pkl"
 EXCLUDED_YEARS_FILE = COUNTERS_DIR / "counter_years_to_exclude.pkl"
+WEATHER_SCALER_FILE = NETWORK_DIR / "weather_scaler.json"
 COUNTER_RANGES_FILE = COUNTERS_DIR / "_max_min_per_counter.json"
 STRAVA_RANGES_FILE = COUNTERS_DIR / "_max_min_matched_strava_edges.json"
 EDGE_LABELS_FILE = RESULTS_DIR / "datasets" / "strava_edge_infra_labels.parquet"
 MODEL_FILE = MODELS_DIR / "FCNN_best_model_weights_sweep_11031850.pth"
+# All trained networks that use the previous days, the published one first.
+# Together they show how much an estimate depends on the training run.
+COMPARABLE_MODEL_FILES = (
+    MODEL_FILE,
+    *(
+        MODELS_DIR / f"FCNN_best_model_weights_sweep_{job}.pth"
+        for job in (11031856, 11031857, 11031858, 50006657, 50006658)
+    ),
+)
 
 LAMBERT_72 = 31370
 WGS_84 = 4326

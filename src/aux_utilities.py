@@ -1,5 +1,7 @@
 """Prepares counter, Strava and weather tables for the model."""
 
+import json
+
 import holidays
 import numpy as np
 import pandas as pd
@@ -91,6 +93,30 @@ def add_calendar_features(table: pd.DataFrame) -> pd.DataFrame:
         table["date"].isin(pd.to_datetime(list(public_holidays))).astype(int)
     )
     return table
+
+
+def save_weather_scaler(training_days: pd.DataFrame) -> None:
+    """Stores the mean and spread of the weather on the training days."""
+    weather = training_days[list(config.WEATHER_FEATURES)]
+    scaler = {
+        "mean": weather.mean().to_dict(),
+        "std": weather.std(ddof=0).to_dict(),
+    }
+    config.WEATHER_SCALER_FILE.write_text(
+        json.dumps(scaler, indent=2), encoding="utf-8"
+    )
+
+
+def scale_weather(table: pd.DataFrame) -> pd.DataFrame:
+    """Scales the weather with the values of the training days.
+
+    The network only understands weather on the scale it was trained with, so
+    this uses the stored values and not those of the table itself.
+    """
+    with open(config.WEATHER_SCALER_FILE, encoding="utf-8") as file:
+        scaler = pd.DataFrame(json.load(file))
+    weather = table[list(config.WEATHER_FEATURES)]
+    return (weather - scaler["mean"]) / scaler["std"]
 
 
 def add_lags(

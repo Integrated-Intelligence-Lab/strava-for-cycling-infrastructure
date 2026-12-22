@@ -29,6 +29,7 @@ import shapely
 
 from src import aux_utilities
 from src import config
+from src import evaluation
 from src import loading_datasets
 from src import strokes
 
@@ -43,6 +44,10 @@ MIN_MUNICIPALITY_SHARE = 0.25
 # How far a street may differ from its label.
 MAX_LABEL_DISTANCE_M = 10
 MAX_LENGTH_DIFFERENCE = 0.05
+# Street of the story on the page. The text says that about as many people ride
+# there as at the busiest counter.
+STORY_STREET_ID = 8
+CLOSE_FACTOR = 1.5
 OUTLINE_TOLERANCE_M = 6
 LINE_TOLERANCE_M = 2
 # Fields that would reveal single Strava segments.
@@ -129,7 +134,8 @@ def build_streets(
 
     Args:
         selected: The selected strokes.
-        volumes: Estimated cyclists per stroke and day.
+        volumes: Estimated cyclists per stroke and day, with one column per
+            trained network, the published one first.
         municipalities: Outlines of the municipalities.
         origin: Origin of the coordinates on the page.
 
@@ -137,8 +143,8 @@ def build_streets(
         One dictionary per street.
     """
     labels = match_labels(selected)
-    estimates = volumes.groupby("stroke_index")["predicted"].mean()
-    day_count = volumes["date"].nunique()
+    estimates = volumes.groupby("stroke_index").mean()
+    day_count = volumes.index.unique("date").size
     streets = []
     for index, stroke in selected.iterrows():
         line, label = stroke.geometry, labels[index]
@@ -149,13 +155,14 @@ def build_streets(
                 "nl": label["name_nl"],
                 "section": label["section"],
                 "type": label["type"],
-                "check": label.get("check", False),
                 "m": round(line.length),
                 "mun": main_municipalities(line, municipalities),
                 "strava": round(
                     stroke["median_total_strava_trips"] / day_count
                 ),
-                "est": round(estimates[index]),
+                "est": round(estimates.loc[index, 0]),
+                "low": round(estimates.loc[index].min()),
+                "high": round(estimates.loc[index].max()),
                 "line": to_flat_line(line.simplify(LINE_TOLERANCE_M), origin),
             }
         )
@@ -220,6 +227,27 @@ def build_counters(origin: list[float]) -> tuple[list[dict], pd.PeriodIndex]:
     return sorted(counters, key=lambda counter: -counter["day"]), months
 
 
+def summarise_errors() -> dict[str, int]:
+    """Summarises how well the counters are predicted.
+
+    Returns:
+        The mean relative error at the counters of the network and of a
+        straight line, in percent, and the number of counters that the network
+        approaches when it may not use what it learned there.
+    """
+    days = evaluation.test_predictions().set_index("counter")
+    counted = days["counted"].groupby(level=0).mean()
+    errors = days[["network", "line"]].sub(days["counted"], axis=0).abs()
+    shares = errors.groupby(level=0).mean().div(counted, axis=0).mean()
+    ratios = days["borrowed"].groupby(level=0).mean() / counted
+    is_close = ratios.between(1 / CLOSE_FACTOR, CLOSE_FACTOR)
+    return {
+        "network_error_pct": round(100 * shares["network"]),
+        "line_error_pct": round(100 * shares["line"]),
+        "close_without_counter": int(is_close.sum()),
+    }
+
+
 def current_commit() -> str:
     """Returns the version of the code."""
     return subprocess.run(
@@ -245,7 +273,10 @@ def build_results(origin: list[float]) -> dict:
     selected, members, _ = strokes.busiest_strokes(
         strokes.load_edges_without_path()
     )
-    volumes = strokes.predict_daily_volumes(members)
+    volumes = strokes.predict_daily_volumes(
+        members, config.COMPARABLE_MODEL_FILES
+    )
+    dates = volumes.index.unique("date")
     streets = build_streets(selected, volumes, municipalities, origin)
     counters, months = build_counters(origin)
     labels = match_labels(selected)
@@ -266,12 +297,13 @@ def build_results(origin: list[float]) -> dict:
         ],
         "network": [to_flat_line(line, origin) for line in path_parts],
         "meta": {
-            "from": str(volumes["date"].min().date()),
-            "to": str(volumes["date"].max().date()),
+            "from": str(dates.min().date()),
+            "to": str(dates.max().date()),
             "months": [str(months[0]), str(months[-1])],
             "km_missing": round(length_km["missing"], 1),
             "km_independent": round(length_km["independent"], 1),
             "km_infra": round(strokes.network_length_km(paths)),
+            **summarise_errors(),
             "exported": str(datetime.date.today()),
             "commit": current_commit(),
             "model": config.MODEL_FILE.name,
@@ -304,6 +336,10 @@ def check_results(
         line = np.reshape(street["line"], (-1, 2)) + origin
         if not zone.contains(shapely.LineString(line)):
             problems.append(f"location of street {street['id']}")
+        if street["id"] == STORY_STREET_ID and not (
+            street["low"] <= results["counters"][0]["day"] <= street["high"]
+        ):
+            problems.append("the text about the busiest counter")
     for counter in results["counters"]:
         if not zone.contains(shapely.Point(np.add(counter["xy"], origin))):
             problems.append(f"location of counter {counter['id']}")

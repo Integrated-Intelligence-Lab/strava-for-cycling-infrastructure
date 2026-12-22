@@ -16,7 +16,9 @@ from src import loading_datasets
 def select_paths(
     network: gpd.GeoDataFrame, region: gpd.GeoDataFrame, types: list[str]
 ) -> gpd.GeoDataFrame:
-    """Selects the paths of the given types inside the region.
+    """Selects the paths of the given types and cuts them at the border.
+
+    Paths often continue outside Brussels. The part inside the region counts.
 
     Args:
         network: All cycling infrastructure.
@@ -24,10 +26,12 @@ def select_paths(
         types: Dutch names of the types to keep.
 
     Returns:
-        The selected paths.
+        The selected paths, without the parts outside the region.
     """
     paths = network[network["type_nl"].isin(types)]
-    return paths[paths.within(region.geometry.iloc[0])]
+    inside = paths.intersection(region.geometry.iloc[0])
+    paths = paths.set_geometry(inside)
+    return paths[paths.length > 0]
 
 
 def main() -> None:

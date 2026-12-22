@@ -14,8 +14,6 @@ import pickle
 
 import numpy as np
 import pandas as pd
-from sklearn import compose
-from sklearn import preprocessing
 
 from src import aux_utilities
 from src import config
@@ -57,26 +55,37 @@ def split_rows(counter_ids: pd.Series) -> dict[str, np.ndarray]:
     return {name: np.concatenate(parts) for name, parts in rows.items()}
 
 
-def make_preprocessor(normalization: str) -> compose.ColumnTransformer:
-    """Creates the step that scales the features, Strava trips first."""
-    scaler = preprocessing.StandardScaler
+def make_features(
+    merged: pd.DataFrame, training_rows: np.ndarray, normalization: str
+) -> np.ndarray:
+    """Builds the features of each day, Strava trips first.
+
+    Args:
+        merged: Output of `load_merged`.
+        training_rows: Rows of the training set. Only these decide the scaling.
+        normalization: How trips are scaled, `minmax` or `log`.
+
+    Returns:
+        One row per day.
+    """
+    strava = merged[config.STRAVA_FEATURE]
     if normalization == "log":
-        strava = ("strava", scaler(), ["strava_trips_log"])
-    else:
-        strava = ("strava", "passthrough", [config.STRAVA_FEATURE])
-    return compose.ColumnTransformer(
+        training = merged["strava_trips_log"].iloc[training_rows]
+        strava = merged["strava_trips_log"] - training.mean()
+        strava /= training.std(ddof=0)
+    return np.column_stack(
         [
             strava,
-            ("calendar", "passthrough", list(config.CALENDAR_FEATURES)),
-            ("weather", scaler(), list(config.WEATHER_FEATURES)),
+            merged[list(config.CALENDAR_FEATURES)],
+            aux_utilities.scale_weather(merged),
         ]
-    )
+    ).astype(np.float32)
 
 
 def build_sets(
     merged: pd.DataFrame, normalization: str
 ) -> dict[str, dict[str, np.ndarray]]:
-    """Builds the arrays of the three sets.
+    """Builds the arrays of the three sets and stores the weather scaling.
 
     Args:
         merged: Output of `load_merged`.
@@ -89,16 +98,13 @@ def build_sets(
     targets = merged[target[normalization]].to_numpy(np.float32)
     counter_ids = merged["identifier_counter_int"].to_numpy()
     rows = split_rows(merged["identifier_counter_int"])
-    preprocessor = make_preprocessor(normalization)
-    preprocessor.fit(merged.iloc[rows["train"]])
+    aux_utilities.save_weather_scaler(merged.iloc[rows["train"]])
+    features = make_features(merged, rows["train"], normalization)
     history = config.SEQUENCE_LENGTH
     return {
         name: {
             "inputs": network_datasets.build_windows(
-                preprocessor.transform(merged.iloc[set_rows]).astype(
-                    np.float32
-                ),
-                history,
+                features[set_rows], history
             ),
             "targets": targets[set_rows][history:],
             "counter_ids": counter_ids[set_rows][history:],
