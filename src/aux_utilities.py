@@ -97,3 +97,17 @@ def remove_NaNs_and_zeros_from_datasets(total_data,counter_bool: bool = True):
 
 
     return total_data_nozeros_noNaNs
+
+def add_lags(df, seq_len, edge_col="edge_uid", date_col="date", count_col="strava_trips_normalised"):
+    """
+    Adds columns count_t-1 ... count_t-SEQ_LEN per edge (previous rows of the
+    same edge, sorted by date). Moved from scripts/notebooks/extrapolating_strava.ipynb.
+    """
+    df = df.copy()
+    df[date_col] = pd.to_datetime(df[date_col])
+    df = df.sort_values([edge_col, date_col])
+
+    for i in range(1, seq_len + 1):
+        df[f"{count_col}_t-{i}"] = df.groupby(edge_col, sort=False)[count_col].shift(i)
+
+    return df

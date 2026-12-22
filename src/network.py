@@ -137,3 +137,27 @@ def test_loop(dataloader, model,
         r2   = 1 - ss_res / ss_tot
 
     return np.mean(MAE),np.mean(MAPE),r2
+
+def predict_multihead(model, X, region_ids, max_min_per_counter, batch_size=100_000, device=None):
+    """
+    Counter-equivalent predictions for edges without a counter.
+
+    Each row uses the head of its counter region (1-based `region_ids`) and is
+    un-normalised with that counter's training min/max, as in
+    test_loop_multihead in scripts/notebooks/extrapolating_strava.ipynb.
+    """
+    device = device or next(model.parameters()).device
+    region_ids = np.asarray(region_ids, dtype=np.int64)
+    mins = np.array([max_min_per_counter[str(i)]["min"] for i in range(1, model.num_heads + 1)], dtype=float)
+    maxs = np.array([max_min_per_counter[str(i)]["max"] for i in range(1, model.num_heads + 1)], dtype=float)
+
+    model.eval()
+    preds = []
+    with torch.no_grad():
+        for start in range(0, len(X), batch_size):
+            xb = torch.as_tensor(X[start:start + batch_size], dtype=torch.float32, device=device)
+            idx = torch.as_tensor(region_ids[start:start + batch_size] - 1, dtype=torch.int64, device=device)
+            preds.append(model(xb).gather(1, idx.unsqueeze(1)).squeeze(1).cpu().numpy())
+    pred = np.concatenate(preds)
+    r = region_ids - 1
+    return pred * (maxs[r] - mins[r]) + mins[r]

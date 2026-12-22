@@ -137,3 +137,96 @@ def create_polysplit_region(region,polygon_size = 1000):
             y_coord += grid_size
         x_coord += grid_size
     return polys  
+
+def top30_strokes_iterative(
+        edges_full,
+        n_start: int = 300,
+        n_step: int = 100,
+        length_min: float = 250,
+        max_iter: int = 20,
+        verbose: bool = True,
+        return_candidates: bool = False,
+):
+    """
+    Iteratively adds the next `n_step` most-trafficked edges, rebuilds COINS strokes,
+    and stops when the 30 busiest >= length_min strokes are stable.
+
+    Parameters
+    ----------
+    edges_full : GeoDataFrame
+        Strava edges with an `edge_uid` and a `strava_trips` column.
+    return_candidates : bool
+        If True, also return all strokes built in the final iteration
+        (with their length and median trips), e.g. for plotting. The number
+        of edges used in that iteration is stored in `.attrs["n_edges"]`.
+
+    Returns
+    -------
+    strokes_gdf : GeoDataFrame
+        Geometry + attributes of the final top-30 strokes.
+    edges_gdf   : GeoDataFrame
+        All edges that belong to those strokes (complete geometry).
+    candidate_strokes_gdf : GeoDataFrame, optional
+        All strokes of the final iteration (only if `return_candidates`).
+    """
+    import momepy
+
+    # 0 ── prepare a view of edges sorted by volume
+    edges_sorted = edges_full.sort_values("strava_trips", ascending=False).reset_index(drop=True)
+
+    # book-keeping
+    prev_top_ids = set()
+    used_n = n_start
+    count = 0
+    for it in tqdm(range(1, max_iter + 1)):
+        candidate_edges = edges_sorted.head(used_n).copy()
+
+        # 1 ── build strokes on current subset
+        coins = momepy.COINS(candidate_edges, angle_threshold=160)
+        candidate_edges["stroke_index"] = coins.stroke_attribute().values
+        stroke_gdf = coins.stroke_gdf()
+        stroke_gdf["length"] = stroke_gdf.length
+
+        # 2 ── aggregate traffic per stroke + filter by length
+        stroke_stats = (
+            candidate_edges.groupby("stroke_index")["strava_trips"]
+                           .median()
+                           .to_frame("median_total_strava_trips")
+                           .join(stroke_gdf["length"])
+        )
+        top30 = (stroke_stats.query(f"length > {length_min}")
+                             .nlargest(30, "median_total_strava_trips"))
+
+        top_ids = set(top30.index)
+
+        if verbose:
+            print(f"iter {it:>2}: edges = {used_n:>4}  "
+                  f"unique strokes = {len(stroke_stats):>5}  "
+                  f"top-30 stable = {top_ids == prev_top_ids}")
+
+        # 3 ── stop when top set unchanged
+        if top_ids == prev_top_ids:
+            count += 1
+        else:
+            count = 0
+
+        prev_top_ids = top_ids
+        used_n += n_step                             # grow the subset and repeat
+        if count >= 1:
+            break
+
+    # 4 ── once stable, pull *all* edges that belong to the final strokes
+    final_edges = edges_full[edges_full.edge_uid.isin(
+                     candidate_edges[candidate_edges.stroke_index.isin(top_ids)].edge_uid)
+                 ].copy()
+    final_edges['stroke_index'] = final_edges['edge_uid'].map(candidate_edges.set_index('edge_uid')['stroke_index'])
+    final_strokes = stroke_gdf.loc[list(top_ids)].copy()
+    final_strokes = final_strokes.join(
+        stroke_stats.loc[list(top_ids), ["median_total_strava_trips"]]
+    )
+
+    if return_candidates:
+        candidate_strokes = stroke_gdf.join(stroke_stats[["median_total_strava_trips"]])
+        candidate_strokes.attrs["n_edges"] = len(candidate_edges)
+        return final_strokes, final_edges, candidate_strokes
+    return final_strokes, final_edges
