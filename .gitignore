@@ -203,3 +203,10 @@ results/figures/interactive_*.html
 !/site/
 site/data.json
 site/brussels-cycling.html
+
+# Strava segments and their labels are licensed data
+results/datasets/strava_edge*
+results/datasets/infrastructure_grid*
+
+# Can be drawn again with scripts/figures/plot_presentation_figures.py
+results/figures/presentation/
